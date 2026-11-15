@@ -1,0 +1,16 @@
+# Data directory
+data/
+
+# Model and OOF numpy arrays
+artifacts/**/*.npy
+
+# Archives
+*.zip
+
+# Python and Jupyter artifacts
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+
+# Note: keep folds CSV files and experiments.csv trackable
+

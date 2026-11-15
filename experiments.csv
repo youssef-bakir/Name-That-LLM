@@ -1,0 +1,4 @@
+id,date,description,folds_file,cv_balanced_acc,runtime_sec,notes
+exp_001_tfidf_linearsvc,2026-11-12,"TF-IDF word (1-2) + char (1-5) 300k, LinearSVC(C=0.5)",artifacts/week_00/folds_seed42.csv,0.3374,138.1,Punctuation preserved. Family accuracy: 68.03%
+exp_002_tfidf_logreg,2026-11-12,"TF-IDF word (1-2) + char (1-5) 300k, LogisticRegression(C=30, max_iter=300)",artifacts/week_00/folds_seed42.csv,0.3504,538.3,Punctuation preserved. Best Week 0 baseline. Family accuracy: 70.54%
+exp_003_tfidf_logreg_seed7,2026-11-12,"TF-IDF word (1-2) + char (1-5) 300k, LogisticRegression(C=30, max_iter=300)",artifacts/week_00/folds_seed7.csv,0.3434,239.2,Seed 7 noise evaluation. Delta vs seed 42: -0.0070
