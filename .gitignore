@@ -6,6 +6,10 @@ artifacts/**/*.npy
 
 # Archives
 *.zip
+*.pt
+*.pth
+*.bin
+*.log
 
 # Python and Jupyter artifacts
 .ipynb_checkpoints/

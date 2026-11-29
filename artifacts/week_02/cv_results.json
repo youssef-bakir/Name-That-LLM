@@ -1,0 +1,12 @@
+{
+  "baseline_week00": 0.3504,
+  "lr_stylometry": 0.37635595326870497,
+  "svc_stylometry": 0.36708426547352724,
+  "ridge_stylometry": 0.3559681829480487,
+  "cnb_tfidf": 0.25446930151628133,
+  "stage1_blend": 0.37487447178722344,
+  "stage2_lgbm": 0.3600521998508576,
+  "final_hybrid_cv": 0.3859855828983345,
+  "best_w_stage1": 0.75,
+  "runtime_sec": 814.373393535614
+}

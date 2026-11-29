@@ -2,3 +2,6 @@ id,date,description,folds_file,cv_balanced_acc,runtime_sec,notes
 exp_001_tfidf_linearsvc,2026-11-12,"TF-IDF word (1-2) + char (1-5) 300k, LinearSVC(C=0.5)",artifacts/week_00/folds_seed42.csv,0.3374,138.1,Punctuation preserved. Family accuracy: 68.03%
 exp_002_tfidf_logreg,2026-11-12,"TF-IDF word (1-2) + char (1-5) 300k, LogisticRegression(C=30, max_iter=300)",artifacts/week_00/folds_seed42.csv,0.3504,538.3,Punctuation preserved. Best Week 0 baseline. Family accuracy: 70.54%
 exp_003_tfidf_logreg_seed7,2026-11-12,"TF-IDF word (1-2) + char (1-5) 300k, LogisticRegression(C=30, max_iter=300)",artifacts/week_00/folds_seed7.csv,0.3434,239.2,Seed 7 noise evaluation. Delta vs seed 42: -0.0070
+exp_004_stylometry_lr,2026-11-29,"126 Stylometrics + Word(1-2)/Char(1-5)/CharWB(2-5) TF-IDF, LogisticRegression(C=20)",artifacts/week_00/folds_seed42.csv,0.3764,814.4,L2-normalized stylometrics + function words
+exp_005_stylometry_lgbm_stacker,2026-11-29,Stage 2 LightGBM Stacker (126 Raw Stylometrics + Stage 1 OOF probabilities),artifacts/week_00/folds_seed42.csv,0.3601,814.4,Tree model on raw stylometry + linear OOF meta-features
+exp_006_stylometry_hybrid_ensemble,2026-11-29,Ensemble: 0.40 LR + 0.20 LinearSVC + 0.10 Ridge + 0.30 LightGBM Stacker,artifacts/week_00/folds_seed42.csv,0.3882,814.4,Best Week 02 CV (+0.0378 over Week 0 baseline 0.3504)
