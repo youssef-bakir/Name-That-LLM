@@ -1,0 +1,17 @@
+{
+  "id": "abdallahayman22/name-that-llm-week-03-hierarchical-multigbdt",
+  "title": "Name That LLM - Week 03 Hierarchical MultiGBDT",
+  "code_file": "week_03_hierarchical_multigbdt.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "dataset_sources": [],
+  "competition_sources": [
+    "name-that-llm"
+  ],
+  "kernel_sources": [],
+  "model_sources": []
+}

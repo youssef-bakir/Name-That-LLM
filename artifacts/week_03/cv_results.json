@@ -1,0 +1,13 @@
+{
+  "week00_baseline": 0.3504,
+  "week02_cv": 0.3882,
+  "family_accuracy": 0.5314040943480196,
+  "stage1_multiview_cv": 0.36969922943077305,
+  "stage2_lgb_cv": 0.3752473278647776,
+  "stage2_xgb_cv": 0.37599304001988565,
+  "stage2_mlp_cv": 0.36006711409395975,
+  "stage2_blend_cv": 0.37895848869003235,
+  "final_week03_cv": 0.3937733035048471,
+  "best_w_s1": 0.5,
+  "runtime_sec": 2556.8490810394287
+}
