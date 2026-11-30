@@ -1,0 +1,20 @@
+{
+  "id": "abdallahayman22/name-that-llm-week-04-qwen-perplexity-ensemble",
+  "title": "Name That LLM - Week 04 Qwen Perplexity Ensemble",
+  "code_file": "week_04_qwen_perplexity_ensemble.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "enable_tpu": false,
+  "enable_internet": false,
+  "dataset_sources": [],
+  "competition_sources": [
+    "name-that-llm"
+  ],
+  "kernel_sources": [],
+  "model_sources": [
+    "qwen-lm/qwen2.5/transformers/0.5b-instruct/1"
+  ]
+}
