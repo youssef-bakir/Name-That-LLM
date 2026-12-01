@@ -1,0 +1,22 @@
+{
+  "id": "abdallahayman22/name-that-llm-week-07-deberta-large-prompt",
+  "title": "Name That LLM - Week 07 DeBERTa Large Prompt",
+  "code_file": "week_07_deberta_large_prompt_ensemble.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "enable_tpu": false,
+  "enable_internet": false,
+  "dataset_sources": [],
+  "competition_sources": [
+    "name-that-llm"
+  ],
+  "kernel_sources": [],
+  "model_sources": [
+    "qwen-lm/qwen2.5/transformers/0.5b/1",
+    "qwen-lm/qwen2.5/transformers/1.5b-instruct/1",
+    "illuminatep/deberta-v3-plain/transformers/large/1"
+  ]
+}
