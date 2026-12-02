@@ -472,24 +472,29 @@ def main():
         ("Positive Signal from Week 6", "Even without Hungarian matching, FP32 top-layer fine-tuning of Qwen2.5-0.5B achieved 0.3678 standalone CV (vs 0.0556 in Week 1), proving fine-tuned neural backbones add genuine diversity when used per-row.")
     ])
 
-    # SLIDE 10: STATUS & ROADMAP
-    s10 = setup_slide(prs, "09  |  Completion Status & Next Steps", 10, "Project Status (~85–90% Complete) & Remaining Roadmap", "End of Presentation", "github.com/youssef-bakir/Name-That-LLM")
-    add_card(s10, 0.75, 1.75, 5.75, 3.30, bg_rgb=GREEN_SOFT, accent_rgb=GREEN)
-    add_bullets(s10, 0.98, 1.90, 5.30, 3.00, "Completed Deliverables", [
-        ("Leak-Free Validation", "Frozen StratifiedGroupKFold splits (seed=42, seed=7) with zero prompt leakage."),
-        ("Feature & Model Stack", "135+ stylometrics, multi-view TF-IDF, hierarchical experts, Dual-LLM Cross-PPL, 3072-d embeddings, and 3-GBDT stacker."),
-        ("Production & Sync", "Fully offline Kaggle T4 GPU notebooks verified end-to-end (0.412 Public LB) and synced to GitHub.")
-    ], heading_color=GREEN)
-    add_card(s10, 6.80, 1.75, 5.78, 3.30, bg_rgb=ACCENT_SOFT, accent_rgb=ACCENT)
-    add_bullets(s10, 7.03, 1.90, 5.35, 3.00, "Remaining 10–15% (Next Sprint)", [
-        ("Row-Independent Fine-Tuning Blend", "Remove prompt clustering/Hungarian from Week 7; blend 5-fold fine-tuned DeBERTa-v3-large + Qwen2.5-0.5B into Week 5."),
-        ("Balanced Accuracy Calibration", "Out-of-fold per-class multiplier tuning to maximize macro recall directly."),
-        ("Final Selection", "Lock top 2 highest-LB row-independent submissions before competition close.")
-    ], heading_color=ACCENT)
-    add_card(s10, 0.75, 5.25, 11.83, 1.15)
-    add_bullets(s10, 0.98, 5.38, 11.40, 0.90, "Business & Technical Summary", [
-        ("", "We built a reproducible, internet-free authorship attribution engine that reached 0.412 Public LB by combining explicit linguistic stylometry with Dual-LLM Cross-Perplexity and rigorous leaderboard-backed validation.")
-    ])
+    # SLIDE 10: STATUS, MISSING STEPS & EXPECTED IMPACT
+    s10 = setup_slide(prs, "09  |  Completion Status, Missing Steps & Expected Impact", 10, "Project Status (~85% Complete), Missing Steps & Expected Score", "End of Presentation", "github.com/youssef-bakir/Name-That-LLM")
+    add_card(s10, 0.75, 1.75, 4.35, 3.35, bg_rgb=GREEN_SOFT, accent_rgb=GREEN)
+    add_bullets(s10, 0.95, 1.88, 3.95, 3.10, "Completed (~85% Done)", [
+        ("Leak-Free CV", "Frozen StratifiedGroupKFold (seed=42, seed=7)."),
+        ("Feature Stack", "135+ stylometrics, multi-view TF-IDF, hierarchical experts."),
+        ("Offline GPU", "Dual-LLM Cross-PPL + 3072-d Emb + 3-GBDT (0.412 Public LB)."),
+        ("Diagnostics", "Caught & removed batch-clustering mismatch (Week 6).")
+    ], heading_color=GREEN, body_size=11.5)
+
+    add_table(s10, 5.35, 1.75, 7.23, 3.35,
+              ["Missing Step (Next 15%)", "Technical Action", "Expected Gain", "Target LB"],
+              [
+                  ["1. Row-Indep. Fine-Tuning", "Blend FT DeBERTa-v3-large + Qwen0.5B into W5 (no clustering)", "+0.030 to +0.060", "0.44 - 0.47"],
+                  ["2. Cross-Family PPL", "Add Gemma-2-2B / Llama-3.2 alongside Qwen2.5-1.5B", "+0.020 to +0.035", "0.46 - 0.50"],
+                  ["3. Metric Calibration", "OOF per-class multiplier tuning for Macro Recall", "+0.010 to +0.020", "0.47 - 0.52"],
+                  ["4. Final Selection", "Lock top 2 row-independent submissions on Kaggle", "Risk Reduction", "0.50+ Target"]
+              ], col_widths=[1.85, 2.98, 1.30, 1.10], highlight_row=2)
+
+    add_card(s10, 0.75, 5.30, 11.83, 1.10, bg_rgb=ACCENT_SOFT, accent_rgb=ACCENT)
+    add_bullets(s10, 0.98, 5.42, 11.40, 0.88, "Realistic Final Outlook", [
+        ("", "Starting from our verified 0.412 Public LB (Week 5), completing the 3 missing row-independent upgrades above is expected to lift Public LB to 0.47–0.52+ cleanly without brittle test-set assumptions.")
+    ], heading_color=ACCENT, body_size=12)
 
     out_pptx = "Name_That_LLM_Presentation.pptx"
     prs.save(out_pptx)
