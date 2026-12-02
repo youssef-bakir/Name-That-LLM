@@ -668,38 +668,37 @@
   <!-- SLIDE 10: STATUS, MISSING STEPS & EXPECTED IMPACT -->
   <section class="slide">
     <div class="slide-header">
-      <span class="kicker">09 &middot; Completion Status, Missing Steps &amp; Expected Impact</span>
+      <span class="kicker">09 &middot; Completion Status, Missing Steps &amp; 0.70&ndash;0.80 Target</span>
       <span class="slide-num">10 / 10</span>
     </div>
     <div class="content" style="gap: 18px;">
-      <h2>Project Status (~85% Complete), Missing Steps &amp; Expected Score</h2>
+      <h2>Project Status (~65% Complete), Missing Steps &amp; 70&ndash;80% Target</h2>
       <div class="grid-12">
         <div class="card green">
-          <h3>Completed (~85% Done)</h3>
+          <h3>Completed Foundation (LB: 0.412)</h3>
           <ul class="clean">
             <li><strong>Leak-Free CV:</strong> Frozen <code>StratifiedGroupKFold</code> (<code>seed=42</code>, <code>seed=7</code>).</li>
-            <li><strong>Feature Stack:</strong> 135+ stylometrics, multi-view TF-IDF, hierarchical experts.</li>
-            <li><strong>Offline GPU:</strong> Dual-LLM Cross-PPL + 3072-d Emb + 3-GBDT (<strong><code>0.412</code> Public LB</strong>).</li>
-            <li><strong>Diagnostics:</strong> Caught &amp; removed batch-clustering mismatch (Week 6).</li>
+            <li><strong>Stylometry + TF-IDF:</strong> 135+ features, multi-view linear &amp; hierarchical models.</li>
+            <li><strong>Dual-LLM Cross-PPL:</strong> <code>Qwen2.5-1.5B-Inst + 0.5B-Base</code> + 3-GBDT (<strong><code>0.412</code> LB</strong>).</li>
+            <li><strong>Diagnostics:</strong> Caught &amp; removed test-batch mismatch (Week 6).</li>
           </ul>
         </div>
         <div class="card">
-          <h3>Missing Steps (Next 15%) &amp; Expected Impact</h3>
+          <h3>Missing Steps (To 100%) &amp; Expected Impact</h3>
           <table>
             <thead>
               <tr><th>Missing Step</th><th>Technical Action</th><th>Expected Gain</th><th>Target LB</th></tr>
             </thead>
             <tbody>
-              <tr><td><strong>1. Row-Indep. Fine-Tuning</strong></td><td>Blend FT <code>DeBERTa-v3-large</code> + <code>Qwen0.5B</code> into W5 (no clustering)</td><td class="mono">+0.030 to +0.060</td><td class="mono">0.44 - 0.47</td></tr>
-              <tr><td><strong>2. Cross-Family PPL</strong></td><td>Add <code>Gemma-2-2B</code> / <code>Llama-3.2</code> alongside <code>Qwen2.5-1.5B</code></td><td class="mono">+0.020 to +0.035</td><td class="mono">0.46 - 0.50</td></tr>
-              <tr class="highlight"><td><strong>3. Metric Calibration</strong></td><td>OOF per-class multiplier tuning for Macro Recall</td><td class="mono">+0.010 to +0.020</td><td class="mono" style="color: var(--green);">0.47 - 0.52</td></tr>
-              <tr><td><strong>4. Final Selection</strong></td><td>Lock top 2 row-independent submissions on Kaggle</td><td class="mono">Risk Reduction</td><td class="mono">0.50+ Target</td></tr>
+              <tr><td><strong>1. Full DeBERTa-v3-large</strong></td><td>All-layer row-independent fine-tuning (24 layers, LLRD)</td><td class="mono">+0.14 to +0.20</td><td class="mono">0.55 - 0.62</td></tr>
+              <tr><td><strong>2. Large LLM LoRA</strong></td><td>LoRA fine-tune <code>Qwen2.5-7B</code> / <code>Gemma-2-9B</code> / <code>Llama-3-8B</code></td><td class="mono">+0.10 to +0.14</td><td class="mono">0.66 - 0.75</td></tr>
+              <tr class="highlight"><td><strong>3. Grand Ensemble + Calib.</strong></td><td>Blend Large LoRA + DeBERTa-L + Week 5 GBDT + OOF calib.</td><td class="mono">+0.04 to +0.06</td><td class="mono" style="color: var(--green);">0.72 - 0.80+</td></tr>
             </tbody>
           </table>
         </div>
       </div>
       <div class="card accent">
-        <strong>Realistic Final Outlook:</strong> Starting from our verified <strong><code>0.412</code> Public LB</strong> (Week 5), completing the 3 missing row-independent upgrades above is expected to lift Public LB cleanly to <strong><code>0.47&ndash;0.52+</code></strong> without brittle test-set assumptions.
+        <strong>Target at 100% Completion:</strong> Combining full-model <code>DeBERTa-v3-large</code> and LoRA-tuned 7B/9B LLMs with our <code>0.412</code> Stylometry + Cross-PPL pipeline bridges the gap to <strong><code>0.70&ndash;0.80+</code></strong> (Kaggle Top 10 range: <code>0.794&ndash;0.820</code>).
       </div>
     </div>
     <div class="slide-footer">

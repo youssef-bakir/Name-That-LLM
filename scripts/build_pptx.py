@@ -472,31 +472,30 @@ def main():
         ("Positive Signal from Week 6", "Even without Hungarian matching, FP32 top-layer fine-tuning of Qwen2.5-0.5B achieved 0.3678 standalone CV (vs 0.0556 in Week 1), proving fine-tuned neural backbones add genuine diversity when used per-row.")
     ])
 
-    # SLIDE 10: STATUS, MISSING STEPS & EXPECTED IMPACT
-    s10 = setup_slide(prs, "09  |  Completion Status, Missing Steps & Expected Impact", 10, "Project Status (~85% Complete), Missing Steps & Expected Score", "End of Presentation", "github.com/youssef-bakir/Name-That-LLM")
+    # SLIDE 10: STATUS, MISSING STEPS & EXPECTED IMPACT (0.70 - 0.80 TARGET)
+    s10 = setup_slide(prs, "09  |  Completion Status, Missing Steps & 0.70–0.80 Target", 10, "Project Status (~65% Complete), Missing Steps & 70–80% Target", "End of Presentation", "github.com/youssef-bakir/Name-That-LLM")
     add_card(s10, 0.75, 1.75, 4.35, 3.35, bg_rgb=GREEN_SOFT, accent_rgb=GREEN)
-    add_bullets(s10, 0.95, 1.88, 3.95, 3.10, "Completed (~85% Done)", [
+    add_bullets(s10, 0.95, 1.88, 3.95, 3.10, "Completed Foundation (LB: 0.412)", [
         ("Leak-Free CV", "Frozen StratifiedGroupKFold (seed=42, seed=7)."),
-        ("Feature Stack", "135+ stylometrics, multi-view TF-IDF, hierarchical experts."),
-        ("Offline GPU", "Dual-LLM Cross-PPL + 3072-d Emb + 3-GBDT (0.412 Public LB)."),
-        ("Diagnostics", "Caught & removed batch-clustering mismatch (Week 6).")
+        ("Stylometry + TF-IDF", "135+ features, multi-view linear & hierarchical models."),
+        ("Dual-LLM Cross-PPL", "Qwen2.5-1.5B-Inst + 0.5B-Base + 3-GBDT (0.412 LB)."),
+        ("Diagnostics", "Caught & removed test-batch mismatch (Week 6).")
     ], heading_color=GREEN, body_size=11.5)
 
     add_table(s10, 5.35, 1.75, 7.23, 3.35,
-              ["Missing Step (Next 15%)", "Technical Action", "Expected Gain", "Target LB"],
+              ["Missing Step (To 100%)", "Technical Action", "Expected Gain", "Target LB"],
               [
-                  ["1. Row-Indep. Fine-Tuning", "Blend FT DeBERTa-v3-large + Qwen0.5B into W5 (no clustering)", "+0.030 to +0.060", "0.44 - 0.47"],
-                  ["2. Cross-Family PPL", "Add Gemma-2-2B / Llama-3.2 alongside Qwen2.5-1.5B", "+0.020 to +0.035", "0.46 - 0.50"],
-                  ["3. Metric Calibration", "OOF per-class multiplier tuning for Macro Recall", "+0.010 to +0.020", "0.47 - 0.52"],
-                  ["4. Final Selection", "Lock top 2 row-independent submissions on Kaggle", "Risk Reduction", "0.50+ Target"]
-              ], col_widths=[1.85, 2.98, 1.30, 1.10], highlight_row=2)
+                  ["1. Full DeBERTa-v3-large", "All-layer row-independent fine-tuning (24 layers, LLRD)", "+0.14 to +0.20", "0.55 - 0.62"],
+                  ["2. Large LLM LoRA", "LoRA fine-tune Qwen2.5-7B / Gemma-2-9B / Llama-3-8B", "+0.10 to +0.14", "0.66 - 0.75"],
+                  ["3. Grand Ensemble + Calib.", "Blend Large LoRA + DeBERTa-L + Week 5 GBDT + OOF calib.", "+0.04 to +0.06", "0.72 - 0.80+"]
+              ], col_widths=[1.85, 3.08, 1.20, 1.10], highlight_row=2)
 
     add_card(s10, 0.75, 5.30, 11.83, 1.10, bg_rgb=ACCENT_SOFT, accent_rgb=ACCENT)
-    add_bullets(s10, 0.98, 5.42, 11.40, 0.88, "Realistic Final Outlook", [
-        ("", "Starting from our verified 0.412 Public LB (Week 5), completing the 3 missing row-independent upgrades above is expected to lift Public LB to 0.47–0.52+ cleanly without brittle test-set assumptions.")
+    add_bullets(s10, 0.98, 5.42, 11.40, 0.88, "Target at 100% Completion", [
+        ("", "Combining full-model DeBERTa-v3-large and LoRA-tuned 7B/9B LLMs with our 0.412 Stylometry + Cross-PPL pipeline bridges the gap to 0.70–0.80+ (Kaggle Top 10 range: 0.794–0.820).")
     ], heading_color=ACCENT, body_size=12)
 
-    out_pptx = "Name_That_LLM_Presentation_v2.pptx"
+    out_pptx = "Name_That_LLM_Presentation_v3.pptx"
     prs.save(out_pptx)
     print(f"Saved 10-slide presentation to {out_pptx}")
 
