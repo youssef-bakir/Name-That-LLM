@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Name That LLM — Technical & Business Review</title>
+<style>
+  :root {
+    --bg: #F4F5F7;
+    --surface: #FFFFFF;
+    --ink: #111827;
+    --muted: #4B5563;
+    --subtle: #6B7280;
+    --border: #E5E7EB;
+    --accent: #1E40AF;
+    --accent-soft: #EFF6FF;
+    --green: #166534;
+    --green-soft: #F0FDF4;
+    --red: #991B1B;
+    --red-soft: #FEF2F2;
+    --amber: #92400E;
+    --amber-soft: #FFFBEB;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .deck {
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 24px 72px;
+  }
+
+  .slide {
+    display: none;
+    width: 100%;
+    max-width: 1180px;
+    aspect-ratio: 16 / 9;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 24px rgba(17, 24, 39, 0.06);
+    padding: 44px 56px 40px;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+  }
+
+  .slide.active { display: flex; }
+
+  .slide-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 14px;
+    margin-bottom: 22px;
+  }
+
+  .kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .slide-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--subtle);
+  }
+
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    color: var(--ink);
+  }
+
+  h2 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    margin-top: 4px;
+  }
+
+  h3 {
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  p { font-size: 15px; color: var(--muted); }
+  .lead { font-size: 18px; color: var(--muted); line-height: 1.55; max-width: 820px; }
+
+  .content { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid-12 { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 28px; align-items: start; }
+
+  .card {
+    border: 1px solid var(--border);
+    padding: 18px 20px;
+    background: #FCFCFD;
+  }
+
+  .card.accent { border-left: 3px solid var(--accent); background: var(--accent-soft); }
+  .card.green { border-left: 3px solid var(--green); background: var(--green-soft); }
+  .card.red { border-left: 3px solid var(--red); background: var(--red-soft); }
+  .card.amber { border-left: 3px solid var(--amber); background: var(--amber-soft); }
+
+  .metric-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+
+  .metric-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--subtle);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-top: 6px;
+  }
+
+  .metric-sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+
+  ul.clean { list-style: none; }
+  ul.clean li {
+    position: relative;
+    padding-left: 16px;
+    margin-bottom: 10px;
+    font-size: 14.5px;
+    color: var(--muted);
+  }
+  ul.clean li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+  }
+  ul.clean li strong { color: var(--ink); }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--subtle);
+    background: #F9FAFB;
+  }
+  td.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; }
+  tr.highlight { background: var(--green-soft); }
+  tr.warn { background: var(--red-soft); }
+
+  .tag {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    padding: 2px 7px;
+    border: 1px solid var(--border);
+    background: #F9FAFB;
+    color: var(--ink);
+    margin: 2px 3px 2px 0;
+  }
+
+  .slide-footer {
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    margin-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--subtle);
+  }
+
+  .controls {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    z-index: 100;
+  }
+
+  .controls button {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    padding: 5px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .controls button:hover { background: var(--bg); }
+  .controls span {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--muted);
+    min-width: 64px;
+    text-align: center;
+  }
+
+  @media print {
+    body { background: #FFFFFF; }
+    .deck { padding: 0; display: block; }
+    .controls { display: none; }
+    .slide {
+      display: flex !important;
+      box-shadow: none;
+      border: none;
+      page-break-after: always;
+      break-after: page;
+      width: 100%;
+      max-width: none;
+      height: 100vh;
+    }
+    @page { size: landscape; margin: 0.35in; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck">
+
+  <!-- SLIDE 1: TITLE -->
+  <section class="slide active">
+    <div class="slide-header">
+      <span class="kicker">Kaggle Code Competition &middot; Technical &amp; Business Review</span>
+      <span class="slide-num">01 / 10</span>
+    </div>
+    <div class="content" style="gap: 28px;">
+      <div>
+        <h1>Name That LLM</h1>
+        <p class="lead" style="margin-top: 12px;">
+          Stylometric, Hierarchical, and Cross-Perplexity Authorship Attribution across 18 Commercial &amp; Open-Frontier Language Models
+        </p>
+      </div>
+      <div class="grid-4">
+        <div class="card accent">
+          <div class="metric-val">18</div>
+          <div class="metric-label">Target Models</div>
+          <div class="metric-sub">6 provider families, 117-word avg passages</div>
+        </div>
+        <div class="card">
+          <div class="metric-val">0.3504</div>
+          <div class="metric-label">Week 0 Baseline</div>
+          <div class="metric-sub">Leak-free TF-IDF + Logistic Regression</div>
+        </div>
+        <div class="card green">
+          <div class="metric-val">0.4212</div>
+          <div class="metric-label">Best Validated CV</div>
+          <div class="metric-sub">+7.08 pts Balanced Accuracy over baseline</div>
+        </div>
+        <div class="card green">
+          <div class="metric-val">0.412</div>
+          <div class="metric-label">Best Public LB</div>
+          <div class="metric-sub">Week 5 Dual-LLM Cross-Perplexity (Offline T4)</div>
+        </div>
+      </div>
+      <div style="font-size: 13px; color: var(--subtle);">
+        <strong>Repository:</strong> github.com/youssef-bakir/Name-That-LLM &nbsp;&bull;&nbsp;
+        <strong>Runtime:</strong> 100% Offline Kaggle T4 GPU (<code>enable_internet: false</code>)
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Name That LLM &mdash; Engineering Review</span>
+      <span>Evaluation Metric: Balanced Accuracy (Macro Recall)</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: PROBLEM & BUSINESS CONTEXT -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="kicker">01 &middot; Problem &amp; Business Context</span>
+      <span class="slide-num">02 / 10</span>
+    </div>
+    <div class="content" style="gap: 22px;">
+      <h2>What Problem Are We Solving &mdash; and Why Does It Matter?</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Business &amp; Governance Need</h3>
+          <ul class="clean">
+            <li><strong>AI Provenance &amp; Compliance:</strong> Enterprises and regulators increasingly require auditing which specific model generated a text (not merely whether it was AI-written).</li>
+            <li><strong>IP, Licensing &amp; Misuse Attribution:</strong> Identifying unauthorized API distillation, terms-of-service violations, or synthetic disinformation sources down to the exact model version.</li>
+            <li><strong>Routing &amp; Benchmark Auditing:</strong> Detecting silent model swaps or version regressions in production LLM pipelines from output text alone.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Why This Is Technically Hard</h3>
+          <ul class="clean">
+            <li><strong>18 Fine-Grained Classes:</strong> Random chance is <code>5.56%</code>. Many targets are sibling checkpoints of the exact same architecture (e.g., <code>gpt-5.6-luna</code> vs <code>sol</code> vs <code>terra</code>).</li>
+            <li><strong>Short Passages:</strong> Texts are only <code>36–274</code> words long, leaving very few tokens to establish statistical fingerprints.</li>
+            <li><strong>Zero Prompt Overlap:</strong> Test prompts are completely unseen during training; any model relying on topic keywords fails immediately.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card accent">
+        <strong>Core Thesis:</strong> Because test topics are unseen, semantic meaning is a distractor. Authorship signal lives in <strong>surface stylometry</strong> (punctuation, cadence, function words) and <strong>cross-model token likelihood</strong> (how surprised a reference LM is by each word choice).
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Problem &amp; Business Framing</span>
+      <span>From Binary AI Detection to 18-Way Model Fingerprinting</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: DATASET & TARGETS -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="kicker">02 &middot; Data Profile &amp; Competition Constraints</span>
+      <span class="slide-num">03 / 10</span>
+    </div>
+    <div class="content" style="gap: 20px;">
+      <h2>Dataset Structure &amp; Production Constraints</h2>
+      <div class="grid-12">
+        <div class="card">
+          <h3>18 Target Models Grouped by 6 Families</h3>
+          <table>
+            <thead>
+              <tr><th>Family</th><th>Count</th><th>Target Checkpoints</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>OpenAI</strong></td><td class="mono">5</td><td><span class="tag">gpt-5.5</span><span class="tag">gpt-5.6-luna</span><span class="tag">gpt-5.6-sol</span><span class="tag">gpt-5.6-terra</span><span class="tag">gpt-6-astra</span></td></tr>
+              <tr><td><strong>Anthropic</strong></td><td class="mono">5</td><td><span class="tag">claude-fable-5</span><span class="tag">claude-opus-4-6</span><span class="tag">claude-opus-4-8</span><span class="tag">claude-opus-5</span><span class="tag">claude-sonnet-5</span></td></tr>
+              <tr><td><strong>Google</strong></td><td class="mono">4</td><td><span class="tag">gemini-3.1-pro-preview</span><span class="tag">gemini-3.6-flash</span><span class="tag">gemini-3.7-flash</span><span class="tag">gemini-3.8-flash</span></td></tr>
+              <tr><td><strong>Zhipu</strong></td><td class="mono">2</td><td><span class="tag">glm-5.3</span><span class="tag">glm-5.3-flash</span></td></tr>
+              <tr><td><strong>Alibaba / Moonshot</strong></td><td class="mono">2</td><td><span class="tag">qwen3.8-max</span><span class="tag">kimi-k3</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="card">
+            <h3>Training Corpus Facts</h3>
+            <ul class="clean">
+              <li><strong>Rows:</strong> <code>2,699</code> passages (<code>149–150</code> per class).</li>
+              <li><strong>Prompts:</strong> <code>150</code> unique <code>prompt_id</code>s.</li>
+              <li><strong>Length:</strong> Avg <code>755</code> chars / <code>116.7</code> words / <code>4.9</code> sentences.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Runtime &amp; Metric Rules</h3>
+            <ul class="clean">
+              <li><strong>Metric:</strong> Balanced Accuracy (macro recall).</li>
+              <li><strong>Offline Only:</strong> No internet access during scoring; all weights must be mounted locally.</li>
+              <li><strong>Output:</strong> Validated <code>submission.parquet</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Data Audit (train.csv)</span>
+      <span>Verified 18/18 Label Integrity</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: VALIDATION STRATEGY -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="kicker">03 &middot; Validation Architecture</span>
+      <span class="slide-num">04 / 10</span>
+    </div>
+    <div class="content" style="gap: 22px;">
+      <h2>Leak-Free Validation: Grouping Strictly on <code>prompt_id</code></h2>
+      <div class="grid-2">
+        <div class="card red">
+          <h3>Why Standard Stratified K-Fold Fails</h3>
+          <p style="margin-bottom: 10px;">
+            In <code>train.csv</code>, 18 models answer the same 150 prompts. Random splitting places passages from the same prompt in both train and validation.
+          </p>
+          <p>
+            Models memorize prompt-specific nouns ("photosynthesis", "Byzantine") rather than LLM writing habits, inflating CV while failing on unseen test prompts.
+          </p>
+        </div>
+        <div class="card green">
+          <h3>Our Solution: Frozen <code>StratifiedGroupKFold</code></h3>
+          <ul class="clean">
+            <li><strong>Primary Split:</strong> 5-fold <code>StratifiedGroupKFold</code> on <code>prompt_id</code> (<code>folds_seed42.csv</code>).</li>
+            <li><strong>Noise Estimation:</strong> Secondary split (<code>folds_seed7.csv</code>) measured partition variance at <code>-0.0070</code>.</li>
+            <li><strong>Zero Leakage:</strong> All TF-IDF vocabularies, scalers, normalizers, and Stage 1 models are fit strictly inside each training fold.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Out-of-Fold (OOF) Stacking Discipline</h3>
+        <p>
+          Stage 2 tree models (<code>CatBoost</code>, <code>LightGBM</code>, <code>XGBoost</code>) never see in-sample Stage 1 predictions. They train exclusively on out-of-fold Stage 1 probability distributions aligned to the exact same 5-fold partition.
+        </p>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Validation Integrity</span>
+      <span>Artifacts: artifacts/week_00/folds_seed42.csv &amp; folds_seed7.csv</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: BASELINE & DEBERTA ABLATION -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="kicker">04 &middot; Early Baselines &amp; Empirical Findings</span>
+      <span class="slide-num">05 / 10</span>
+    </div>
+    <div class="content" style="gap: 22px;">
+      <h2>Week 0 &ndash; 1: Establishing What Actually Carries Signal</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Week 0: Punctuation-Preserving TF-IDF</h3>
+          <ul class="clean">
+            <li><strong>Config:</strong> <code>lowercase=False</code>, custom token pattern preserving <code>! ? , : ; - .</code>, Word (1&ndash;2) + Char (1&ndash;5, 300k features).</li>
+            <li><strong>LinearSVC (C=0.5):</strong> <code>0.3374</code> Balanced Accuracy (<code>68.03%</code> family accuracy).</li>
+            <li><strong>LogisticRegression (C=30):</strong> <strong><code>0.3504</code></strong> Balanced Accuracy (<strong><code>70.54%</code></strong> family accuracy).</li>
+            <li><strong>Error Analysis:</strong> Provider families are cleanly separable; main confusions occur between sibling versions (e.g., <code>gemini-3.8-flash</code> vs <code>3.7-flash</code>).</li>
+          </ul>
+        </div>
+        <div class="card amber">
+          <h3>Week 1: DeBERTa-v3-base GPU Ablation</h3>
+          <ul class="clean">
+            <li><strong>Experiment:</strong> End-to-end fine-tuning of <code>microsoft/deberta-v3-base</code> on Kaggle T4 GPU (7 epochs, dynamic padding).</li>
+            <li><strong>Observed Result:</strong> Validation loss remained pinned at uniform entropy <code>ln(18) = 2.8904</code> (<code>0.0556</code> Balanced Accuracy).</li>
+            <li><strong>Root Diagnosis:</strong> Unfreezing a full transformer on 2,159 short passages with FP16 caused gradient/optimization collapse.</li>
+            <li><strong>Later Fix (Week 6):</strong> Freezing lower layers + FP32 top-6 layer tuning on <code>Qwen2.5-0.5B</code> recovered <code>0.3678</code> standalone CV.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Weeks 0 &amp; 1 Ablation</span>
+      <span>Key Rule Established: Never lowercase or strip punctuation</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: STYLOMETRY & HIERARCHICAL -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="kicker">05 &middot; Feature Engineering &amp; Hierarchical Modeling</span>
+      <span class="slide-num">06 / 10</span>
+    </div>
+    <div class="content" style="gap: 18px;">
+      <h2>Weeks 2 &ndash; 3: Breaking 0.40+ CV with Stylometry &amp; Hierarchy</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3>135 Stylometric Features</h3>
+          <ul class="clean">
+            <li><strong>Punctuation Habits:</strong> Em-dash (<code>&mdash;</code>), semicolon, colon, quotes, parentheses, Oxford comma, ellipsis per word/char.</li>
+            <li><strong>Cadence &amp; Structure:</strong> Sentence length mean/std/min/max/range, short/long sentence ratios, markdown markers.</li>
+            <li><strong>Lexical Richness:</strong> Type-Token Ratio, Hapax &amp; Dis Legomena ratios, Guiraud's R, Yule's K.</li>
+            <li><strong>Burrows' Delta:</strong> Frequencies of 75 English function words + 28 discourse markers.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Multi-View Separation</h3>
+          <ul class="clean">
+            <li><strong>Problem Solved:</strong> Concatenating 300k char n-grams with 135 dense features causes char norms to dominate L2 regularization.</li>
+            <li><strong>Dedicated Experts:</strong> Separate linear models tuned per view: Word (1&ndash;3), Char (1&ndash;5) + Char-WB (2&ndash;5), Sentence Openers/Closers, Punctuation Sequences, and L2-normalized Stylometry.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Hierarchical Specialists</h3>
+          <ul class="clean">
+            <li><strong>Two-Level Decomposition:</strong><br><code>P(model|x) = P(family|x) &middot; P(model|x, family)</code></li>
+            <li><strong>Intra-Family Classifiers:</strong> Dedicated models trained strictly on samples within <code>OpenAI</code> (5), <code>Anthropic</code> (5), <code>Google</code> (4), and <code>Zhipu</code> (2).</li>
+            <li><strong>Impact:</strong> Week 2 reached <code>0.3882</code>; Week 2 + Week 3 Hybrid reached <strong><code>0.4034</code> CV</strong>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Weeks 2 &amp; 3 Architecture</span>
+      <span>CV Progression: 0.3504 &rarr; 0.3882 &rarr; 0.4034</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: DUAL-LLM CROSS-PERPLEXITY -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="kicker">06 &middot; Offline Neural Signal &amp; Multi-GBDT Stacking</span>
+      <span class="slide-num">07 / 10</span>
+    </div>
+    <div class="content" style="gap: 20px;">
+      <h2>Weeks 4 &ndash; 5: Dual-LLM Cross-Perplexity (Best Public LB: 0.412)</h2>
+      <div class="grid-12">
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="card">
+            <h3>Binoculars-Style Cross-Perplexity (Offline T4 GPU)</h3>
+            <ul class="clean">
+              <li><strong>Dual Reference Models:</strong> Passed all passages through both <code>Qwen2.5-0.5B-Base</code> and <code>Qwen2.5-1.5B-Instruct</code> (Apache 2.0, mounted offline via Kaggle Models).</li>
+              <li><strong>66 Likelihood &amp; GLTR Features:</strong> Token NLL percentiles (10th&ndash;90th), Shannon entropy, half-split burstiness, top-k rank fractions (<code>rank=0, &lt;5, &lt;10, &lt;50, &ge;100</code>), plus Instruct-vs-Base ratios and differences.</li>
+              <li><strong>3072-Dim Embeddings:</strong> Concatenated mean-pooled + last-token hidden states from <code>Qwen2.5-1.5B-Instruct</code>.</li>
+            </ul>
+          </div>
+          <div class="card green">
+            <h3>Stage 2 3-GBDT Meta-Stacker</h3>
+            <p>
+              Combining <code>CatBoost</code> (<strong><code>0.4142</code></strong>), <code>LightGBM</code> (<strong><code>0.4130</code></strong>), and <code>XGBoost</code> (<strong><code>0.4112</code></strong>) over stylometry, Cross-PPL, and Stage 1 OOFs achieved <strong><code>0.4212</code> CV</strong> (Week 4) and <strong><code>0.412</code> Public LB</strong> (Week 5).
+            </p>
+          </div>
+        </div>
+        <div class="card" style="background: #F9FAFB;">
+          <h3>Why Cross-PPL Works</h3>
+          <p style="margin-bottom: 12px;">
+            TF-IDF only sees surface tokens. Cross-Perplexity measures <strong>how aligned a passage is with post-trained RLHF distributions</strong> versus raw pre-training distributions.
+          </p>
+          <table>
+            <thead><tr><th>Stage 2 Model</th><th>Week 3 CV</th><th>Week 5 CV</th></tr></thead>
+            <tbody>
+              <tr><td>LightGBM</td><td class="mono">0.3752</td><td class="mono" style="color: var(--green);">0.4130</td></tr>
+              <tr><td>XGBoost</td><td class="mono">0.3760</td><td class="mono" style="color: var(--green);">0.4112</td></tr>
+              <tr><td>CatBoost</td><td class="mono">&mdash;</td><td class="mono" style="color: var(--green);">0.4142</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Weeks 4 &amp; 5 Neural + GBDT Pipeline</span>
+      <span>Verified Offline Execution &amp; Scoring on Kaggle</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: RESULTS PROGRESSION -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="kicker">07 &middot; Quantitative Results</span>
+      <span class="slide-num">08 / 10</span>
+    </div>
+    <div class="content" style="gap: 18px;">
+      <h2>Validated Progression Across All Iterations</h2>
+      <div class="grid-12">
+        <div class="card">
+          <table>
+            <thead>
+              <tr><th>Iteration</th><th>Core Method</th><th>5-Fold CV</th><th>Public LB</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Week 0</strong></td><td>TF-IDF (Word + Char) + LogReg</td><td class="mono">0.3504</td><td class="mono">&mdash;</td></tr>
+              <tr><td><strong>Week 1</strong></td><td>DeBERTa-v3-base (Collapsed)</td><td class="mono">0.0556</td><td class="mono">&mdash;</td></tr>
+              <tr><td><strong>Week 2</strong></td><td>126 Stylometrics + LightGBM</td><td class="mono">0.3882</td><td class="mono">&mdash;</td></tr>
+              <tr><td><strong>Week 3</strong></td><td>Multi-View + Hier + W2/W3 Blend</td><td class="mono">0.4034</td><td class="mono">&mdash;</td></tr>
+              <tr><td><strong>Week 4</strong></td><td>+ Qwen2.5-0.5B PPL &amp; Embeddings</td><td class="mono">0.4212</td><td class="mono">0.400</td></tr>
+              <tr class="highlight"><td><strong>Week 5</strong></td><td>Dual-LLM Cross-PPL + Cat/LGB/XGB</td><td class="mono">0.4205</td><td class="mono" style="color: var(--green);">0.412</td></tr>
+              <tr class="warn"><td><strong>Week 6</strong></td><td>Prompt Clustering + Hungarian</td><td class="mono">0.5594</td><td class="mono" style="color: var(--red);">0.292</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card" style="display: flex; flex-direction: column; justify-content: center;">
+          <h3>CV vs. Public LB Trajectory</h3>
+          <svg viewBox="0 0 360 220" style="width: 100%; height: auto;">
+            <line x1="40" y1="20" x2="40" y2="180" stroke="#D1D5DB" stroke-width="1"/>
+            <line x1="40" y1="180" x2="340" y2="180" stroke="#D1D5DB" stroke-width="1"/>
+            <line x1="40" y1="140" x2="340" y2="140" stroke="#F3F4F6" stroke-width="1"/>
+            <line x1="40" y1="100" x2="340" y2="100" stroke="#F3F4F6" stroke-width="1"/>
+            <line x1="40" y1="60" x2="340" y2="60" stroke="#F3F4F6" stroke-width="1"/>
+            <text x="8" y="183" font-size="10" fill="#6B7280">0.25</text>
+            <text x="8" y="143" font-size="10" fill="#6B7280">0.35</text>
+            <text x="8" y="103" font-size="10" fill="#6B7280">0.45</text>
+            <text x="8" y="63" font-size="10" fill="#6B7280">0.55</text>
+            <!-- CV line: W0(0.3504)->y=140, W2(0.3882)->y=125, W3(0.4034)->y=119, W4(0.4212)->y=112, W5(0.4205)->y=112, W6(0.5594)->y=56 -->
+            <polyline fill="none" stroke="#1E40AF" stroke-width="2.5" points="55,140 110,125 165,119 220,112 275,112 330,56"/>
+            <circle cx="55" cy="140" r="3.5" fill="#1E40AF"/>
+            <circle cx="110" cy="125" r="3.5" fill="#1E40AF"/>
+            <circle cx="165" cy="119" r="3.5" fill="#1E40AF"/>
+            <circle cx="220" cy="112" r="3.5" fill="#1E40AF"/>
+            <circle cx="275" cy="112" r="3.5" fill="#1E40AF"/>
+            <circle cx="330" cy="56" r="3.5" fill="#1E40AF"/>
+            <!-- LB points: W4(0.400)->y=120, W5(0.412)->y=115, W6(0.292)->y=163 -->
+            <polyline fill="none" stroke="#166534" stroke-width="2" stroke-dasharray="4,3" points="220,120 275,115"/>
+            <line x1="275" y1="115" x2="330" y2="163" stroke="#991B1B" stroke-width="2" stroke-dasharray="4,3"/>
+            <circle cx="220" cy="120" r="4" fill="#166534"/>
+            <circle cx="275" cy="115" r="4" fill="#166534"/>
+            <circle cx="330" cy="163" r="4" fill="#991B1B"/>
+            <text x="48" y="196" font-size="10" fill="#4B5563">W0</text>
+            <text x="103" y="196" font-size="10" fill="#4B5563">W2</text>
+            <text x="158" y="196" font-size="10" fill="#4B5563">W3</text>
+            <text x="213" y="196" font-size="10" fill="#4B5563">W4</text>
+            <text x="268" y="196" font-size="10" fill="#4B5563">W5</text>
+            <text x="323" y="196" font-size="10" fill="#4B5563">W6</text>
+            <rect x="50" y="12" width="10" height="3" fill="#1E40AF"/><text x="65" y="17" font-size="10" fill="#1E40AF">5-Fold CV</text>
+            <rect x="135" y="12" width="10" height="3" fill="#166534"/><text x="150" y="17" font-size="10" fill="#166534">Public LB</text>
+            <rect x="215" y="12" width="10" height="3" fill="#991B1B"/><text x="230" y="17" font-size="10" fill="#991B1B">W6 Mismatch</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Experiment Tracking (experiments.csv)</span>
+      <span>Row-Independent Models Generalized Cleanly (0.4205 CV &rarr; 0.412 LB)</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: DIAGNOSTIC CASE STUDY -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="kicker">08 &middot; Engineering Diagnostic &amp; Lesson Learned</span>
+      <span class="slide-num">09 / 10</span>
+    </div>
+    <div class="content" style="gap: 20px;">
+      <h2>Catching a Hidden Test-Distribution Mismatch (Week 6)</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>What Happened in Week 6</h3>
+          <ul class="clean">
+            <li><strong>Observation in Training Data:</strong> <code>149/150</code> prompts in <code>train.csv</code> contain exactly 1 passage from each of the 18 LLMs.</li>
+            <li><strong>Hypothesis:</strong> Reconstruct prompt groups purely from text similarity (<code>ARI = 0.9387</code>), normalize features within each group (Z-Score), and apply Hungarian Linear Sum Assignment.</li>
+            <li><strong>Result on CV:</strong> Jumped from <code>0.4779</code> (Argmax) to <strong><code>0.5594</code></strong>.</li>
+            <li><strong>Result on Public LB:</strong> Dropped sharply to <strong><code>0.292</code></strong>.</li>
+          </ul>
+        </div>
+        <div class="card red">
+          <h3>Root Cause &amp; Engineering Takeaway</h3>
+          <ul class="clean">
+            <li><strong>Distribution Mismatch:</strong> Kaggle's hidden <code>test.csv</code> does not preserve <code>train.csv</code>'s balanced 18-passages-per-prompt batching.</li>
+            <li><strong>Failure Mechanism:</strong> Forcing fixed size-18 clusters grouped unrelated test passages together, corrupting Within-Prompt Z-Scores and forcing incorrect 1-to-1 class assignments.</li>
+            <li><strong>Decision:</strong> Immediately rejected batch-dependent post-processing and locked <strong>row-independent inference</strong> (Week 5: <code>0.412</code> LB) as our production baseline.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card accent">
+        <strong>Positive Signal from Week 6:</strong> Even without Hungarian matching, FP32 top-layer fine-tuning of <code>Qwen2.5-0.5B</code> achieved <strong><code>0.3678</code> standalone CV</strong> (compared to <code>0.0556</code> in Week 1), proving fine-tuned neural backbones add genuine diversity when used per-row.
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Scientific Rigor &amp; LB Verification</span>
+      <span>Never Ship Unverified Batch Assumptions</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: STATUS, ROADMAP & DEFENSE -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="kicker">09 &middot; Completion Status &amp; Next Steps</span>
+      <span class="slide-num">10 / 10</span>
+    </div>
+    <div class="content" style="gap: 20px;">
+      <h2>Project Status (~85&ndash;90% Complete) &amp; Remaining Roadmap</h2>
+      <div class="grid-2">
+        <div class="card green">
+          <h3>Completed Deliverables</h3>
+          <ul class="clean">
+            <li><strong>Leak-Free Validation:</strong> Frozen <code>StratifiedGroupKFold</code> splits (<code>seed=42</code>, <code>seed=7</code>) with zero prompt leakage.</li>
+            <li><strong>Feature &amp; Model Stack:</strong> 135+ stylometrics, multi-view TF-IDF, hierarchical intra-family experts, Dual-LLM Cross-PPL, 3072-d embeddings, and 3-GBDT stacker.</li>
+            <li><strong>Production &amp; Sync:</strong> Fully offline Kaggle T4 GPU notebooks verified end-to-end (<code>0.412</code> Public LB) and synced to GitHub.</li>
+          </ul>
+        </div>
+        <div class="card accent">
+          <h3>Remaining 10&ndash;15% (Next Sprint)</h3>
+          <ul class="clean">
+            <li><strong>Row-Independent Fine-Tuning Blend:</strong> Remove prompt clustering/Hungarian from Week 7; blend 5-fold fine-tuned <code>DeBERTa-v3-large</code> + <code>Qwen2.5-0.5B</code> directly into the Week 5 ensemble.</li>
+            <li><strong>Balanced Accuracy Calibration:</strong> Out-of-fold per-class multiplier tuning to maximize macro recall directly.</li>
+            <li><strong>Final Selection:</strong> Lock top 2 highest-LB row-independent submissions before competition close.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Business &amp; Technical Summary</h3>
+        <p>
+          We built a reproducible, internet-free authorship attribution engine that improved Balanced Accuracy by <strong>+6.16 percentage points</strong> on Public LB over random/collapsed baselines and outperformed linear TF-IDF by combining explicit linguistic stylometry with Dual-LLM Cross-Perplexity.
+        </p>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>End of Presentation</span>
+      <span>github.com/youssef-bakir/Name-That-LLM</span>
+    </div>
+  </section>
+
+</div>
+
+<div class="controls">
+  <button id="prevBtn" onclick="changeSlide(-1)">&larr; Prev</button>
+  <span id="counter">01 / 10</span>
+  <button id="nextBtn" onclick="changeSlide(1)">Next &rarr;</button>
+  <button onclick="window.print()">Print / Save PDF</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const counter = document.getElementById('counter');
+  let idx = 0;
+
+  function showSlide(n) {
+    slides[idx].classList.remove('active');
+    idx = (n + slides.length) % slides.length;
+    slides[idx].classList.add('active');
+    counter.textContent = String(idx + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+  }
+
+  function changeSlide(delta) { showSlide(idx + delta); }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); changeSlide(1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); changeSlide(-1); }
+  });
+</script>
+</body>
+</html>
