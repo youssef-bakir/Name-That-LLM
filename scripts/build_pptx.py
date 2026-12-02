@@ -496,7 +496,7 @@ def main():
         ("", "Starting from our verified 0.412 Public LB (Week 5), completing the 3 missing row-independent upgrades above is expected to lift Public LB to 0.47–0.52+ cleanly without brittle test-set assumptions.")
     ], heading_color=ACCENT, body_size=12)
 
-    out_pptx = "Name_That_LLM_Presentation.pptx"
+    out_pptx = "Name_That_LLM_Presentation_v2.pptx"
     prs.save(out_pptx)
     print(f"Saved 10-slide presentation to {out_pptx}")
 
