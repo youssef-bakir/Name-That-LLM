@@ -3,6 +3,10 @@ data/
 
 # Model and OOF numpy arrays
 artifacts/**/*.npy
+artifacts/**/*.joblib
+artifacts/tmp_charts/
+kaggle_week*/output/
+~$*
 
 # Archives
 *.zip
@@ -10,6 +14,8 @@ artifacts/**/*.npy
 *.pth
 *.bin
 *.log
+ref_kernels/
+data_ext/
 
 # Python and Jupyter artifacts
 .ipynb_checkpoints/
