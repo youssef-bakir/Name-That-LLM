@@ -288,9 +288,9 @@
           <div class="metric-sub">Leak-free TF-IDF + Logistic Regression</div>
         </div>
         <div class="card green">
-          <div class="metric-val">0.4212</div>
+          <div class="metric-val">0.4416</div>
           <div class="metric-label">Best Validated CV</div>
-          <div class="metric-sub">+7.08 pts Balanced Accuracy over baseline</div>
+          <div class="metric-sub">Week 7 row-independent ensemble (+9.12 pts)</div>
         </div>
         <div class="card green">
           <div class="metric-val">0.412</div>
@@ -580,6 +580,7 @@
               <tr><td><strong>Week 4</strong></td><td>+ Qwen2.5-0.5B PPL &amp; Embeddings</td><td class="mono">0.4212</td><td class="mono">0.400</td></tr>
               <tr class="highlight"><td><strong>Week 5</strong></td><td>Dual-LLM Cross-PPL + Cat/LGB/XGB</td><td class="mono">0.4205</td><td class="mono" style="color: var(--green);">0.412</td></tr>
               <tr class="warn"><td><strong>Week 6</strong></td><td>Prompt Clustering + Hungarian</td><td class="mono">0.5594</td><td class="mono" style="color: var(--red);">0.292</td></tr>
+              <tr><td><strong>Week 7</strong></td><td>+ DeBERTa-v3-large (Row-Independent)</td><td class="mono">0.4416</td><td class="mono">&mdash;</td></tr>
             </tbody>
           </table>
         </div>
@@ -665,14 +666,14 @@
     </div>
   </section>
 
-  <!-- SLIDE 10: STATUS, MISSING STEPS & EXPECTED IMPACT -->
+  <!-- SLIDE 10: STATUS, KNOWN ISSUES & NEXT STEPS -->
   <section class="slide">
     <div class="slide-header">
-      <span class="kicker">09 &middot; Completion Status, Missing Steps &amp; 0.70&ndash;0.80 Target</span>
+      <span class="kicker">09 &middot; Status, Known Issues &amp; Next Steps</span>
       <span class="slide-num">10 / 10</span>
     </div>
     <div class="content" style="gap: 18px;">
-      <h2>Project Status (~65% Complete), Missing Steps &amp; 70&ndash;80% Target</h2>
+      <h2>Project Status, Known Issues &amp; Next Steps</h2>
       <div class="grid-12">
         <div class="card green">
           <h3>Completed Foundation (LB: 0.412)</h3>
@@ -680,25 +681,25 @@
             <li><strong>Leak-Free CV:</strong> Frozen <code>StratifiedGroupKFold</code> (<code>seed=42</code>, <code>seed=7</code>).</li>
             <li><strong>Stylometry + TF-IDF:</strong> 135+ features, multi-view linear &amp; hierarchical models.</li>
             <li><strong>Dual-LLM Cross-PPL:</strong> <code>Qwen2.5-1.5B-Inst + 0.5B-Base</code> + 3-GBDT (<strong><code>0.412</code> LB</strong>).</li>
-            <li><strong>Diagnostics:</strong> Caught &amp; removed test-batch mismatch (Week 6).</li>
+            <li><strong>Week 7:</strong> Row-independent <code>DeBERTa-v3-large</code> ensemble: <strong><code>0.442</code> CV</strong>; Week 6 batch assumption removed.</li>
           </ul>
         </div>
         <div class="card">
-          <h3>Missing Steps (To 100%) &amp; Expected Impact</h3>
+          <h3>Next Steps</h3>
           <table>
             <thead>
-              <tr><th>Missing Step</th><th>Technical Action</th><th>Expected Gain</th><th>Target LB</th></tr>
+              <tr><th>Next Step</th><th>Technical Action</th><th>Why</th><th>Status</th></tr>
             </thead>
             <tbody>
-              <tr><td><strong>1. Full DeBERTa-v3-large</strong></td><td>All-layer row-independent fine-tuning (24 layers, LLRD)</td><td class="mono">+0.14 to +0.20</td><td class="mono">0.55 - 0.62</td></tr>
-              <tr><td><strong>2. Large LLM LoRA</strong></td><td>LoRA fine-tune <code>Qwen2.5-7B</code> / <code>Gemma-2-9B</code> / <code>Llama-3-8B</code></td><td class="mono">+0.10 to +0.14</td><td class="mono">0.66 - 0.75</td></tr>
-              <tr class="highlight"><td><strong>3. Grand Ensemble + Calib.</strong></td><td>Blend Large LoRA + DeBERTa-L + Week 5 GBDT + OOF calib.</td><td class="mono">+0.04 to +0.06</td><td class="mono" style="color: var(--green);">0.72 - 0.80+</td></tr>
+              <tr class="highlight"><td><strong>1. Fix Week 8 LoRA</strong></td><td>Non-reentrant gradient checkpointing, dynamic padding, fp16 autocast</td><td>LoRA layers get no gradient on <code>transformers</code> 4.x</td><td style="color: var(--green);"><strong>Ready</strong></td></tr>
+              <tr><td><strong>2. Honest CV</strong></td><td>Fixed epochs / iterations, per-fold scores over 2 seeds</td><td>Early stopping on validation folds inflates CV</td><td>Planned</td></tr>
+              <tr><td><strong>3. Split Train / Inference</strong></td><td>Train LoRA offline, load adapters at inference (check rules)</td><td>Fits larger models in the 9-hour limit</td><td>Planned</td></tr>
             </tbody>
           </table>
         </div>
       </div>
       <div class="card accent">
-        <strong>Target at 100% Completion:</strong> Combining full-model <code>DeBERTa-v3-large</code> and LoRA-tuned 7B/9B LLMs with our <code>0.412</code> Stylometry + Cross-PPL pipeline bridges the gap to <strong><code>0.70&ndash;0.80+</code></strong> (Kaggle Top 10 range: <code>0.794&ndash;0.820</code>).
+        <strong>Realistic Outlook:</strong> Fixing the Week 8 LoRA should give a moderate gain over <code>0.442</code> CV (not yet measured). The Kaggle top-10 range (<code>0.794&ndash;0.820</code>) is far higher, so closing that gap likely needs a different core approach; reviewing public competition discussions is the next research step.
       </div>
     </div>
     <div class="slide-footer">

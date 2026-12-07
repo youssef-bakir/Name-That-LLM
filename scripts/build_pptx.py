@@ -30,8 +30,8 @@ FONT_MONO = "Consolas"
 
 
 def generate_chart(out_path):
-    weeks = ["W0", "W2", "W3", "W4", "W5", "W6"]
-    cv_scores = [0.3504, 0.3882, 0.4034, 0.4212, 0.4205, 0.5594]
+    weeks = ["W0", "W2", "W3", "W4", "W5", "W6", "W7"]
+    cv_scores = [0.3504, 0.3882, 0.4034, 0.4212, 0.4205, 0.5594, 0.4416]
     lb_x = [3, 4]
     lb_y = [0.400, 0.412]
     lb_bad_x = [4, 5]
@@ -296,7 +296,7 @@ def main():
 
     add_metric_card(s1, 0.75, 3.65, 2.75, 1.85, "18", "Target Models", "6 provider families, 117-word avg passages", accent_rgb=ACCENT, bg_rgb=ACCENT_SOFT)
     add_metric_card(s1, 3.75, 3.65, 2.75, 1.85, "0.3504", "Week 0 Baseline", "Leak-free TF-IDF + Logistic Regression")
-    add_metric_card(s1, 6.75, 3.65, 2.75, 1.85, "0.4212", "Best Validated CV", "+7.08 pts Balanced Accuracy over baseline", accent_rgb=GREEN, bg_rgb=GREEN_SOFT)
+    add_metric_card(s1, 6.75, 3.65, 2.75, 1.85, "0.4416", "Best Validated CV", "Week 7 row-independent ensemble (+9.12 pts)", accent_rgb=GREEN, bg_rgb=GREEN_SOFT)
     add_metric_card(s1, 9.75, 3.65, 2.83, 1.85, "0.412", "Best Public LB", "Week 5 Dual-LLM Cross-PPL (Offline T4)", accent_rgb=GREEN, bg_rgb=GREEN_SOFT)
 
     tb_meta = s1.shapes.add_textbox(Inches(0.75), Inches(5.95), Inches(11.8), Inches(0.4))
@@ -441,7 +441,8 @@ def main():
                   ["Week 3", "Multi-View + Hier + W2/W3", "0.4034", "—"],
                   ["Week 4", "+ Qwen2.5-0.5B PPL & Emb", "0.4212", "0.400"],
                   ["Week 5", "Dual-LLM Cross-PPL + 3-GBDT", "0.4205", "0.412"],
-                  ["Week 6", "Prompt Cluster + Hungarian", "0.5594", "0.292"]
+                  ["Week 6", "Prompt Cluster + Hungarian", "0.5594", "0.292"],
+                  ["Week 7", "+ DeBERTa-v3-large (Row-Indep.)", "0.4416", "—"]
               ], col_widths=[1.05, 3.25, 1.15, 1.15], highlight_row=5, warn_row=6)
     add_card(s8, 7.60, 1.75, 4.98, 4.65)
     tb_c = s8.shapes.add_textbox(Inches(7.78), Inches(1.88), Inches(4.5), Inches(0.35))
@@ -472,30 +473,30 @@ def main():
         ("Positive Signal from Week 6", "Even without Hungarian matching, FP32 top-layer fine-tuning of Qwen2.5-0.5B achieved 0.3678 standalone CV (vs 0.0556 in Week 1), proving fine-tuned neural backbones add genuine diversity when used per-row.")
     ])
 
-    # SLIDE 10: STATUS, MISSING STEPS & EXPECTED IMPACT (0.70 - 0.80 TARGET)
-    s10 = setup_slide(prs, "09  |  Completion Status, Missing Steps & 0.70–0.80 Target", 10, "Project Status (~65% Complete), Missing Steps & 70–80% Target", "End of Presentation", "github.com/youssef-bakir/Name-That-LLM")
+    # SLIDE 10: STATUS, KNOWN ISSUES & NEXT STEPS
+    s10 = setup_slide(prs, "09  |  Status, Known Issues & Next Steps", 10, "Project Status, Known Issues & Next Steps", "End of Presentation", "github.com/youssef-bakir/Name-That-LLM")
     add_card(s10, 0.75, 1.75, 4.35, 3.35, bg_rgb=GREEN_SOFT, accent_rgb=GREEN)
     add_bullets(s10, 0.95, 1.88, 3.95, 3.10, "Completed Foundation (LB: 0.412)", [
         ("Leak-Free CV", "Frozen StratifiedGroupKFold (seed=42, seed=7)."),
         ("Stylometry + TF-IDF", "135+ features, multi-view linear & hierarchical models."),
         ("Dual-LLM Cross-PPL", "Qwen2.5-1.5B-Inst + 0.5B-Base + 3-GBDT (0.412 LB)."),
-        ("Diagnostics", "Caught & removed test-batch mismatch (Week 6).")
+        ("Week 7", "Row-independent DeBERTa-v3-large ensemble: 0.442 CV; Week 6 batch assumption removed.")
     ], heading_color=GREEN, body_size=11.5)
 
     add_table(s10, 5.35, 1.75, 7.23, 3.35,
-              ["Missing Step (To 100%)", "Technical Action", "Expected Gain", "Target LB"],
+              ["Next Step", "Technical Action", "Why", "Status"],
               [
-                  ["1. Full DeBERTa-v3-large", "All-layer row-independent fine-tuning (24 layers, LLRD)", "+0.14 to +0.20", "0.55 - 0.62"],
-                  ["2. Large LLM LoRA", "LoRA fine-tune Qwen2.5-7B / Gemma-2-9B / Llama-3-8B", "+0.10 to +0.14", "0.66 - 0.75"],
-                  ["3. Grand Ensemble + Calib.", "Blend Large LoRA + DeBERTa-L + Week 5 GBDT + OOF calib.", "+0.04 to +0.06", "0.72 - 0.80+"]
-              ], col_widths=[1.85, 3.08, 1.20, 1.10], highlight_row=2)
+                  ["1. Fix Week 8 LoRA", "Non-reentrant gradient checkpointing, dynamic padding, fp16 autocast", "LoRA layers get no gradient on transformers 4.x", "Ready"],
+                  ["2. Honest CV", "Fixed epochs / iterations, per-fold scores over 2 seeds", "Early stopping on val folds inflates CV", "Planned"],
+                  ["3. Split Train / Inference", "Train LoRA offline, load adapters at inference (check rules)", "Fits larger models in the 9-hour limit", "Planned"]
+              ], col_widths=[1.55, 2.55, 2.13, 1.00], highlight_row=0)
 
     add_card(s10, 0.75, 5.30, 11.83, 1.10, bg_rgb=ACCENT_SOFT, accent_rgb=ACCENT)
-    add_bullets(s10, 0.98, 5.42, 11.40, 0.88, "Target at 100% Completion", [
-        ("", "Combining full-model DeBERTa-v3-large and LoRA-tuned 7B/9B LLMs with our 0.412 Stylometry + Cross-PPL pipeline bridges the gap to 0.70–0.80+ (Kaggle Top 10 range: 0.794–0.820).")
+    add_bullets(s10, 0.98, 5.42, 11.40, 0.88, "Realistic Outlook", [
+        ("", "Fixing the Week 8 LoRA should give a moderate gain over 0.442 CV (not yet measured). The Kaggle top-10 range (0.794–0.820) is far higher, so closing that gap likely needs a different core approach; reviewing public competition discussions is the next research step.")
     ], heading_color=ACCENT, body_size=12)
 
-    out_pptx = "Name_That_LLM_Presentation_v3.pptx"
+    out_pptx = "Name_That_LLM_Presentation_v4.pptx"
     prs.save(out_pptx)
     print(f"Saved 10-slide presentation to {out_pptx}")
 

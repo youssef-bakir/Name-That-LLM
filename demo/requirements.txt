@@ -1,0 +1,7 @@
+gradio>=4.0
+# model.joblib was saved with this exact version; a different one may fail to load it
+scikit-learn==1.7.2
+numpy>=2.0
+pandas
+scipy
+joblib
