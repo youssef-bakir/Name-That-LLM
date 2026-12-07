@@ -1,4 +1,7 @@
 gradio>=4.0
+fastapi>=0.110.0
+uvicorn>=0.27.0
+requests>=2.31.0
 # model.joblib was saved with this exact version; a different one may fail to load it
 scikit-learn==1.7.2
 numpy>=2.0

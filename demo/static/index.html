@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Name That LLM — Forensic Authorship Attribution</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 12% 10%, rgba(124, 58, 237, 0.16), transparent 36%),
+                  radial-gradient(circle at 88% 15%, rgba(6, 182, 212, 0.14), transparent 38%),
+                  #060913;
+      color: #F8FAFC;
+      min-height: 100vh;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .glass {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    }
+    .bar-fill { transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    .glow-btn {
+      background: linear-gradient(135deg, #2563EB 0%, #7C3AED 55%, #06B6D4 100%);
+      box-shadow: 0 8px 28px rgba(37, 99, 235, 0.35);
+    }
+    .glow-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    textarea::-webkit-scrollbar { width: 6px; }
+    textarea::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.25); border-radius: 999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Top Header -->
+  <header class="border-b border-slate-800/80 bg-slate-950/60 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 via-violet-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-blue-500/25">
+          <i data-lucide="fingerprint" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-lg font-bold tracking-tight text-white">Name That LLM</h1>
+            <span class="text-[11px] mono px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">18 Frontier Models</span>
+          </div>
+          <p class="text-xs text-slate-400">Forensic AI Authorship Attribution · Kaggle Competition System</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div id="engine-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="engine-label">Local CPU Hybrid · 0.4231 OOF</span>
+        </div>
+        <button onclick="toggleRemoteModal()" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          <i data-lucide="cpu" class="w-3.5 h-3.5 text-violet-400"></i>
+          <span>Connect 0.721 GPU</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-5 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left Panel: Input & Forensic X-Ray -->
+    <section class="lg:col-span-6 flex flex-col gap-5">
+      <div class="glass rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="file-text" class="w-4 h-4 text-cyan-400"></i>
+            <h2 class="text-sm font-semibold text-slate-200">Passage Inspector</h2>
+          </div>
+          <div class="flex items-center gap-2 text-xs mono text-slate-400">
+            <span id="word-count">0 words</span>
+            <span>·</span>
+            <span id="char-count">0 chars</span>
+          </div>
+        </div>
+
+        <textarea id="passage-input" rows="10"
+          class="w-full rounded-xl bg-slate-950/80 border border-slate-800 focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/20 outline-none p-4 text-sm leading-relaxed text-slate-100 placeholder-slate-500 resize-y"
+          placeholder="Paste 36–274 words of AI-generated text (or click a real model sample below)..."></textarea>
+
+        <!-- Sample Pills -->
+        <div class="mt-3">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 font-medium">Real Competition Samples</div>
+          <div id="sample-buttons" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Mode & Action -->
+        <div class="mt-4 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+          <select id="mode-select" class="bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-xl px-3 py-2 outline-none focus:border-cyan-500">
+            <option value="hybrid">Hybrid (222k Open-Pool + Stylometry)</option>
+            <option value="pool">222k Open-Pool LogReg (0.4231 OOF)</option>
+            <option value="stylometry">135-Feature Stylometry (0.3786 CV)</option>
+          </select>
+
+          <button id="analyze-btn" onclick="runPredict()" class="glow-btn px-5 py-2.5 rounded-xl text-sm font-semibold text-white flex items-center gap-2 transition">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>Identify Model</span>
+          </button>
+        </div>
+        <p id="error-box" class="hidden mt-3 text-xs text-rose-400 bg-rose-500/10 border border-rose-500/25 rounded-lg px-3 py-2"></p>
+      </div>
+
+      <!-- Forensic Typography X-Ray -->
+      <div class="glass rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3.5">
+          <div class="flex items-center gap-2">
+            <i data-lucide="scan-search" class="w-4 h-4 text-violet-400"></i>
+            <h2 class="text-sm font-semibold text-slate-200">Forensic Typography X-Ray</h2>
+          </div>
+          <span class="text-[11px] mono text-slate-400">Micro-Artifact Signals</span>
+        </div>
+
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 mb-3.5">
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 text-center">
+            <div id="fx-em-sp" class="text-base font-bold mono text-cyan-300">—</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Spaced —</div>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 text-center">
+            <div id="fx-em-un" class="text-base font-bold mono text-violet-300">—</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Tight —</div>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 text-center">
+            <div id="fx-curly" class="text-base font-bold mono text-emerald-300">—</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Curly ’</div>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 text-center">
+            <div id="fx-straight" class="text-base font-bold mono text-amber-300">—</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Straight '</div>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 text-center">
+            <div id="fx-semi" class="text-base font-bold mono text-pink-300">—</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Semicolon ;</div>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 text-center">
+            <div id="fx-ttr" class="text-base font-bold mono text-blue-300">—</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Vocab TTR</div>
+          </div>
+        </div>
+
+        <div id="fx-clues" class="space-y-1.5 text-xs text-slate-300">
+          <div class="text-slate-500 italic">Run analysis to inspect punctuation & typographic fingerprints...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Panel: Attribution Results -->
+    <section class="lg:col-span-6 flex flex-col gap-5">
+      <!-- Hero Prediction Card -->
+      <div class="glass rounded-2xl p-6 relative overflow-hidden">
+        <div class="absolute -right-12 -top-12 w-44 h-44 bg-gradient-to-br from-cyan-500/20 to-violet-600/10 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-cyan-400 font-semibold mb-1">Top Attribution</div>
+            <div id="res-model" class="text-3xl font-extrabold tracking-tight text-white">Ready to Analyze</div>
+            <div class="flex flex-wrap items-center gap-2 mt-2">
+              <span id="res-lab" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Provider Lab</span>
+              <span id="res-margin" class="text-xs mono text-slate-400">Margin: —</span>
+              <span id="res-latency" class="text-xs mono text-slate-400">Latency: —</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <div id="res-prob" class="text-3xl font-extrabold mono text-cyan-300">—%</div>
+            <div class="text-[11px] text-slate-400">Confidence</div>
+          </div>
+        </div>
+        <div id="res-engine" class="mt-4 text-[11px] mono text-slate-400 pt-3 border-t border-slate-800/80">
+          Engine: Local CPU Hybrid (0.4231 OOF) · Ready for Remote Week 09 (0.721 LB)
+        </div>
+      </div>
+
+      <!-- Provider / AI Lab Breakdown -->
+      <div class="glass rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3.5">
+          <div class="flex items-center gap-2">
+            <i data-lucide="layers" class="w-4 h-4 text-emerald-400"></i>
+            <h2 class="text-sm font-semibold text-slate-200">AI Lab / Family Probability</h2>
+          </div>
+          <span class="text-[11px] mono text-slate-400">6 Model Families</span>
+        </div>
+        <div id="labs-bars" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Specific Models Leaderboard -->
+      <div class="glass rounded-2xl p-5 flex-1">
+        <div class="flex items-center justify-between mb-3.5">
+          <div class="flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-blue-400"></i>
+            <h2 class="text-sm font-semibold text-slate-200">Top Candidate Models</h2>
+          </div>
+          <span class="text-[11px] mono text-slate-400">Top 6 of 18</span>
+        </div>
+        <div id="models-bars" class="space-y-2.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Remote Week 09 (0.721) Kaggle GPU Bridge Modal -->
+  <div id="remote-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-lg w-full p-6">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="server" class="w-4 h-4 text-violet-400"></i>
+          <span>Connect Kaggle Week 09 (0.721 LB) GPU</span>
+        </h3>
+        <button onclick="toggleRemoteModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed mb-4">
+        Week 09 (<span class="mono text-cyan-300">0.721 Public LB</span>) runs 100+ GB of 14B–27B LLMs on dual Tesla T4 GPUs.
+        Launch <span class="mono text-slate-200">kaggle_week09_api/week09_remote_bridge.py</span> in a Kaggle notebook and paste the public tunnel URL below to route live predictions to the 0.721 model.
+      </p>
+      <input id="remote-url-input" type="url" placeholder="https://xxxx.ngrok-free.app (leave blank for Local CPU)"
+        class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-xs mono text-slate-100 outline-none focus:border-cyan-500 mb-4" />
+      <div class="flex justify-end gap-2">
+        <button onclick="clearRemoteUrl()" class="px-3.5 py-2 rounded-xl text-xs bg-slate-800 hover:bg-slate-700 text-slate-300">Use Local CPU</button>
+        <button onclick="saveRemoteUrl()" class="glow-btn px-4 py-2 rounded-xl text-xs font-semibold text-white">Save Endpoint</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons();
+    let remoteUrl = localStorage.getItem('ntl_remote_url') || '';
+    document.getElementById('remote-url-input').value = remoteUrl;
+    updateEngineBadge();
+
+    const inp = document.getElementById('passage-input');
+    inp.addEventListener('input', updateCounts);
+
+    function updateCounts() {
+      const t = inp.value.trim();
+      const w = t ? t.split(/\s+/).length : 0;
+      document.getElementById('word-count').textContent = `${w} words`;
+      document.getElementById('char-count').textContent = `${inp.value.length} chars`;
+    }
+
+    function updateEngineBadge() {
+      const el = document.getElementById('engine-label');
+      if (remoteUrl) {
+        el.textContent = 'Remote Kaggle GPU · 0.721 LB Connected';
+      } else {
+        el.textContent = 'Local CPU Hybrid · 0.4231 OOF';
+      }
+    }
+
+    function toggleRemoteModal() {
+      document.getElementById('remote-modal').classList.toggle('hidden');
+    }
+    function saveRemoteUrl() {
+      remoteUrl = document.getElementById('remote-url-input').value.trim();
+      localStorage.setItem('ntl_remote_url', remoteUrl);
+      updateEngineBadge();
+      toggleRemoteModal();
+    }
+    function clearRemoteUrl() {
+      remoteUrl = '';
+      document.getElementById('remote-url-input').value = '';
+      localStorage.removeItem('ntl_remote_url');
+      updateEngineBadge();
+      toggleRemoteModal();
+    }
+
+    async function init() {
+      const res = await fetch('/api/health');
+      const data = await res.json();
+      const box = document.getElementById('sample-buttons');
+      data.samples.forEach((s, idx) => {
+        const b = document.createElement('button');
+        b.className = 'text-xs px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 text-slate-200 transition flex items-center gap-1.5';
+        b.innerHTML = `<span class="font-semibold text-cyan-300">${s.title}</span><span class="text-slate-400">· ${s.hint}</span>`;
+        b.onclick = () => {
+          inp.value = s.text;
+          updateCounts();
+          runPredict();
+        };
+        box.appendChild(b);
+      });
+      if (data.samples.length > 0) {
+        inp.value = data.samples[0].text;
+        updateCounts();
+        runPredict();
+      }
+    }
+
+    async function runPredict() {
+      const errBox = document.getElementById('error-box');
+      errBox.classList.add('hidden');
+      const btn = document.getElementById('analyze-btn');
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+      try {
+        const res = await fetch('/api/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: inp.value,
+            mode: document.getElementById('mode-select').value,
+            remote_url: remoteUrl || null
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Prediction failed');
+        renderResult(data);
+      } catch (e) {
+        errBox.textContent = e.message;
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+      }
+    }
+
+    function renderResult(d) {
+      document.getElementById('res-model').textContent = d.top_model;
+      document.getElementById('res-lab').textContent = d.top_family;
+      document.getElementById('res-prob').textContent = `${(d.top_prob * 100).toFixed(1)}%`;
+      document.getElementById('res-margin').textContent = `Margin: +${(d.margin * 100).toFixed(1)}%`;
+      document.getElementById('res-latency').textContent = `${d.latency_ms} ms`;
+      document.getElementById('res-engine').textContent = `Engine: ${d.engine}`;
+
+      const f = d.forensics;
+      document.getElementById('fx-em-sp').textContent = f.em_spaced;
+      document.getElementById('fx-em-un').textContent = f.em_unspaced;
+      document.getElementById('fx-curly').textContent = f.curly_apos;
+      document.getElementById('fx-straight').textContent = f.straight_apos;
+      document.getElementById('fx-semi').textContent = f.semicolons;
+      document.getElementById('fx-ttr').textContent = f.ttr.toFixed(2);
+      document.getElementById('fx-clues').innerHTML = f.clues.map(c =>
+        `<div class="flex items-start gap-2 bg-slate-900/60 border border-slate-800/80 rounded-lg px-2.5 py-1.5"><span class="text-cyan-400 mt-0.5">▸</span><span>${c}</span></div>`
+      ).join('');
+
+      document.getElementById('labs-bars').innerHTML = d.labs.map(l => `
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-medium text-slate-200">${l.lab}</span>
+            <span class="mono text-slate-300">${(l.prob * 100).toFixed(1)}%</span>
+          </div>
+          <div class="h-2 rounded-full bg-slate-900 overflow-hidden">
+            <div class="h-full rounded-full bar-fill" style="width:${(l.prob*100).toFixed(1)}%; background:${l.color}"></div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('models-bars').innerHTML = d.models.slice(0, 6).map((m, idx) => `
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="${idx === 0 ? 'font-bold text-white' : 'text-slate-300'}">${m.model} <span class="text-slate-500">(${m.lab})</span></span>
+            <span class="mono ${idx === 0 ? 'text-cyan-300 font-semibold' : 'text-slate-400'}">${(m.prob * 100).toFixed(1)}%</span>
+          </div>
+          <div class="h-2 rounded-full bg-slate-900 overflow-hidden">
+            <div class="h-full rounded-full bar-fill ${idx === 0 ? 'bg-gradient-to-r from-blue-500 via-violet-500 to-cyan-400' : 'bg-slate-600'}" style="width:${(m.prob*100).toFixed(1)}%"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    init();
+  </script>
+</body>
+</html>
