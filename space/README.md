@@ -4,7 +4,6 @@ emoji: 🔍
 colorFrom: green
 colorTo: gray
 sdk: gradio
-sdk_version: latest
 app_file: app.py
 python_version: 3.11
 short_description: 18-class LLM authorship attribution from short passages
