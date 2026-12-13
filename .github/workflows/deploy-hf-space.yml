@@ -2,19 +2,6 @@ name: Deploy free Hugging Face ZeroGPU Space
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "demo/space_app.py"
-      - "demo/gpu_inference.py"
-      - "demo/model.py"
-      - "demo/stylometry.py"
-      - "demo/model.joblib"
-      - "demo/logreg_222k_bundle.joblib"
-      - "demo/requirements-space.txt"
-      - "demo/README.space.md"
-      - "scripts/deploy_hf_space.py"
-      - ".github/workflows/deploy-hf-space.yml"
 
 permissions:
   contents: read

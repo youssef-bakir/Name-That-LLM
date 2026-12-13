@@ -1,8 +1,8 @@
 ---
 title: Name That LLM · ZeroGPU
 emoji: 🔎
-colorFrom: teal
-colorTo: slate
+colorFrom: blue
+colorTo: indigo
 sdk: gradio
 app_file: app.py
 python_version: 3.12

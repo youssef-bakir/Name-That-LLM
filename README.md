@@ -140,7 +140,7 @@ To publish it, add the following in the GitHub repository settings:
 - Repository variable `HF_SPACE_ID`, for example `your-hf-name/name-that-llm-gpu`
 - Repository secret `HF_TOKEN` with permission to create and write Hugging Face Spaces
 
-Then run **Deploy free Hugging Face ZeroGPU Space** under GitHub Actions. The workflow creates the public ZeroGPU Space and uploads the bundled models. Future changes to the Space app will deploy automatically. No GPU credit card billing is configured.
+Then run **Deploy free Hugging Face ZeroGPU Space** under GitHub Actions. The workflow creates the public ZeroGPU Space and uploads the bundled models. Re-run it manually after changes to the Space app. No GPU credit card billing is configured.
 
 The Space uses the bundled local models (Open-Pool 0.4231 OOF); the separate 0.721 Kaggle leaderboard result is not the deployed model.
 
