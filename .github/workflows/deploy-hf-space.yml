@@ -22,7 +22,9 @@ jobs:
       - name: Sync space/ to Hugging Face Space
         uses: huggingface/hub-sync@v0.3.0
         with:
-          space_id: youssef-bakir/name-that-llm
+          github_repo_id: ${{ github.repository }}
+          huggingface_repo_id: youssef-bakir/name-that-llm
+          repo_type: space
           space_sdk: gradio
-          directory: space
+          subdirectory: space
           hf_token: ${{ secrets.HF_TOKEN }}
