@@ -10,6 +10,8 @@ This repository is our entry for the Kaggle code competition [`name-that-llm`](h
 |---|---|
 | Best confirmed Kaggle public leaderboard | **0.412** (Week 5) |
 | Best cross-validation score (row-independent) | **0.442** (Week 7) |
+| Best current Kaggle public leaderboard | **0.721** (Weeks 9–10) |
+| CPU-only 222k Open-Pool Logistic Regression | **0.4231** (5-fold OOF) |
 
 ---
 
@@ -39,6 +41,13 @@ text ─┬─> Qwen LLMs: perplexity, GLTR ranks, cross-model PPL, embeddings �
 
 **Validation:** 5-fold `StratifiedGroupKFold` grouped on `prompt_id`, so no prompt appears in both train and validation. The folds are frozen in `artifacts/week_00/`.
 
+The latest experiments extend this stack rather than replacing it:
+
+- **Week 9** combines five L24 LoRA backbones, native Q8 and GSQ-27B models, PB115 features, Sinkhorn alignment and residual sibling gating on dual Kaggle T4 GPUs. It reached **0.721 public LB**.
+- **Week 10** adds a 222k-passages Open-Pool hashing-vectorizer + Logistic Regression model. Its row-independent 5-fold OOF score is **0.4231** (pool-only 0.4023). A 90/10 log-probability blend with Week 9 retained the **0.721** public leaderboard score.
+
+The Week 9 model is too large for a normal local laptop. The repository therefore ships a CPU fallback and an optional remote GPU bridge for interactive inference.
+
 ## Progress by week
 
 | Week | What was added | CV | Public LB |
@@ -52,6 +61,8 @@ text ─┬─> Qwen LLMs: perplexity, GLTR ranks, cross-model PPL, embeddings �
 | 6 | Prompt clustering + Hungarian assignment | 0.559* | 0.292 |
 | 7 | DeBERTa-v3-large, back to row-independent inference | **0.442** | not submitted |
 | 8 | Qwen2.5-3B-Instruct LoRA | not run | – |
+| 9 | 2xT4 multi-backbone ensemble, LoRA, native Q8, GSQ-27B, PB115 and sibling gating | – | **0.721** |
+| 10 | 222k Open-Pool linear baseline; hybrid blend with the Week 9 model | **0.4231** OOF (local pool model) | **0.721** (hybrid) |
 
 \* Week 6 assumed each test prompt contains exactly one passage from each of the 18 models. The training folds satisfy that by construction, so CV was inflated. The public leaderboard showed the test set does not follow that structure. Week 7 dropped this assumption.
 
@@ -65,6 +76,8 @@ text ─┬─> Qwen LLMs: perplexity, GLTR ranks, cross-model PPL, embeddings �
 
 - **Week 8 LoRA does not train on transformers 4.x.** `gradient_checkpointing_enable()` uses reentrant checkpointing by default, so with a fully frozen backbone no gradient reaches the LoRA layers and only the classification head learns. Fix: `gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})`. Week 7's DeBERTa is not affected.
 - **CV is somewhat optimistic.** Early stopping, best-epoch selection and blend weights are all tuned on the validation folds.
+- **The Week 9 remote bridge is a scaffold.** `kaggle_week09_api/week09_remote_bridge.py` requires the Week 9 Stage-1/2/3 pipeline objects to be attached in an interactive Kaggle session; it does not ship those 100+ GB weights locally.
+- **The 222k Open-Pool model is external-data dependent.** Reproducing it requires the Open-Pool and related Kaggle datasets described in the Week 10 notebook metadata.
 
 ## Repository structure
 
@@ -76,6 +89,10 @@ scripts/            generators that build the weekly notebooks + local experimen
 kaggle_weekXX/      Kaggle kernel metadata for pushing each notebook
 artifacts/          frozen folds, CV results, sample submissions
 presentation_deck.html, *.pptx   project presentation
+demo/               FastAPI/Gradio demo, bundled CPU models and web assets
+kaggle_week09/      2xT4 multi-backbone Week 9 notebook and metadata
+kaggle_week09_api/  optional FastAPI endpoint for a remote Kaggle GPU bridge
+kaggle_week10*/     Week 10 pilot, hybrid, stacking and diagnostic notebooks
 ```
 
 > **Note:** the notebooks from Week 4 onward are *generated* by `scripts/build_weekXX_notebook.py`. Edit the build script, not the notebook. The stylometry code is taken from `scripts/run_week03_experiment.py`.
@@ -93,15 +110,26 @@ python scripts/run_week03_experiment.py   # classical pipeline, CPU only
 
 ## Demo app
 
-`demo/` has a small web app: paste a passage and it shows the most likely provider and model. It uses a lightweight CPU model (TF-IDF + stylometry + logistic regression, similar to Weeks 2–3) so it runs on any laptop.
+`demo/` contains two interfaces:
+
+- **FastAPI flagship UI:** a polished web app with family/model probabilities, typography forensics and an optional 0.721 Kaggle GPU bridge.
+- **Gradio demo:** a lightweight local interface for quick experiments.
+
+The local engines use either the 135-feature stylometry model (0.3786 CV), the 222k Open-Pool Logistic Regression model (0.4231 OOF), or a log-probability hybrid of both. They run on CPU and do not require Kaggle/GPU access.
 
 ```bash
 pip install -r demo/requirements.txt
 python demo/train_demo_model.py --cv   # needs data/train.csv; saves demo/model.joblib
-python demo/app.py                     # opens http://127.0.0.1:7860
+python demo/web_app.py                # FastAPI UI at http://127.0.0.1:7860
 ```
 
-To share it, upload the contents of `demo/` (including `model.joblib`) to a Hugging Face Space with the Gradio SDK.
+The Gradio interface remains available with:
+
+```bash
+python demo/app.py
+```
+
+To use the optional Kaggle Week 9 GPU bridge, launch `kaggle_week09_api/week09_remote_bridge.py` in an interactive Kaggle session, attach the Week 9 pipeline objects and expose the `/predict` endpoint through a public tunnel. Paste the tunnel URL into the FastAPI UI's **Connect 0.721 GPU** dialog. The app automatically falls back to the local CPU ensemble if the remote endpoint is unavailable.
 
 ## Competition timeline
 
