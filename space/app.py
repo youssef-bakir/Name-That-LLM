@@ -13,6 +13,13 @@ import numpy as np
 import torch
 from scipy.sparse import hstack
 
+try:
+    import spaces
+    _gpu_decorator = spaces.GPU
+except ImportError:
+    def _gpu_decorator(fn):
+        return fn
+
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
@@ -41,6 +48,7 @@ def _ensure_models():
     return _STYLO_MODEL, _POOL_BUNDLE
 
 
+@_gpu_decorator
 def predict(text: str):
     """Predict top-k LLM probabilities for a passage (min 20 words)."""
     clean = (text or "").strip()
