@@ -10,6 +10,7 @@ from pathlib import Path
 import gradio as gr
 import joblib
 import numpy as np
+import requests
 import torch
 from scipy.sparse import hstack
 
@@ -164,7 +165,7 @@ def _ensure_models():
     return _STYLO_MODEL, _POOL_BUNDLE
 
 
-def _forensics_html(text: str, top_model: str, top_prob: float, second_model: str, second_prob: float, latency_ms: float) -> str:
+def _forensics_html(text: str, top_model: str, top_prob: float, second_model: str, second_prob: float, latency_ms: float, engine_label: str) -> str:
     words = text.split()
     n_words = len(words)
     em_spaced = text.count(" \u2014 ")
@@ -214,6 +215,7 @@ def _forensics_html(text: str, top_model: str, top_prob: float, second_model: st
           <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:{fam_info['color']}">Top Attribution · {html.escape(fam_info['lab'])}</div>
           <div style="font-size:28px;font-weight:800;letter-spacing:-0.03em;margin:4px 0">{html.escape(top_model)}</div>
           <div style="font-size:11px;color:#7c8aa1">Margin +{margin:.1f}% · {n_words} words · {latency_ms:.0f} ms</div>
+          <div style="font-size:10.5px;color:#2dd4bf;margin-top:3px;font-family:monospace">{html.escape(engine_label)}</div>
         </div>
         <div style="text-align:right">
           <div style="font-size:34px;font-weight:800;color:{fam_info['color']};font-family:monospace">{top_prob*100:.1f}%</div>
@@ -235,32 +237,49 @@ def _forensics_html(text: str, top_model: str, top_prob: float, second_model: st
 
 
 @_gpu_decorator
-def predict(text: str):
+def predict(text: str, remote_url: str = ""):
     """Predict top-k LLM & lab probabilities + typography forensics."""
     t0 = time.perf_counter()
     clean = (text or "").strip()
     if len(clean.split()) < 20:
         raise gr.Error("Please enter at least 20 words (models trained on 36-274 words).")
 
-    stylo_model, pool_bundle = _ensure_models()
-    p_stylo = stylo_model.predict_proba([clean])[0]
-    classes = [str(c) for c in stylo_model.classes_]
+    by_model = None
+    engine_label = "Local Hybrid · 222k Pool + Stylometry (0.423+ OOF)"
 
-    if pool_bundle is not None:
-        vw, vc, clf = pool_bundle["vw"], pool_bundle["vc"], pool_bundle["model"]
-        X = hstack([vw.transform([clean]), vc.transform([clean])]).tocsr()
-        p_pool = clf.predict_proba(X)[0]
-        pool_classes = [str(c) for c in pool_bundle["classes"]]
-        if pool_classes != classes:
-            idx_map = {c: i for i, c in enumerate(pool_classes)}
-            p_pool = np.array([p_pool[idx_map[c]] for c in classes], dtype=np.float64)
-        lp = 0.7 * np.log(np.clip(p_pool, 1e-12, 1.0)) + 0.3 * np.log(np.clip(p_stylo, 1e-12, 1.0))
-        probs = np.exp(lp - lp.max())
-        probs /= probs.sum()
-    else:
-        probs = p_stylo
+    if remote_url and remote_url.strip():
+        url = remote_url.strip().rstrip("/") + "/predict"
+        try:
+            resp = requests.post(url, json={"text": clean}, timeout=25)
+            resp.raise_for_status()
+            data = resp.json()
+            if "by_model" in data and len(data["by_model"]) == 18:
+                by_model = {str(k): float(v) for k, v in data["by_model"].items()}
+                engine_label = "Kaggle 2xT4 GPU · Week 09 Multi-Backbone (0.721 Public LB)"
+        except Exception as exc:
+            engine_label = f"Local Fallback (Remote 0.721 offline: {str(exc)[:45]})"
 
-    by_model = {label: float(p) for label, p in zip(classes, probs)}
+    if by_model is None:
+        stylo_model, pool_bundle = _ensure_models()
+        p_stylo = stylo_model.predict_proba([clean])[0]
+        classes = [str(c) for c in stylo_model.classes_]
+
+        if pool_bundle is not None:
+            vw, vc, clf = pool_bundle["vw"], pool_bundle["vc"], pool_bundle["model"]
+            X = hstack([vw.transform([clean]), vc.transform([clean])]).tocsr()
+            p_pool = clf.predict_proba(X)[0]
+            pool_classes = [str(c) for c in pool_bundle["classes"]]
+            if pool_classes != classes:
+                idx_map = {c: i for i, c in enumerate(pool_classes)}
+                p_pool = np.array([p_pool[idx_map[c]] for c in classes], dtype=np.float64)
+            lp = 0.7 * np.log(np.clip(p_pool, 1e-12, 1.0)) + 0.3 * np.log(np.clip(p_stylo, 1e-12, 1.0))
+            probs = np.exp(lp - lp.max())
+            probs /= probs.sum()
+        else:
+            probs = p_stylo
+
+        by_model = {label: float(p) for label, p in zip(classes, probs)}
+
     sorted_models = sorted(by_model.items(), key=lambda x: -x[1])
     by_family = defaultdict(float)
     for label, p in by_model.items():
@@ -275,6 +294,7 @@ def predict(text: str):
         sorted_models[1][0],
         sorted_models[1][1],
         latency_ms,
+        engine_label,
     )
     return verdict, dict(by_family), by_model
 
@@ -306,6 +326,11 @@ with gr.Blocks(title="Name That LLM · Forensic Studio", theme=gr.themes.Soft(pr
             with gr.Row():
                 btn = gr.Button("Identify Model", variant="primary", scale=3)
                 clr = gr.Button("Clear", variant="secondary", scale=1)
+            remote_url_inp = gr.Textbox(
+                lines=1,
+                label="Optional · Kaggle 0.721 GPU Bridge URL",
+                placeholder="https://example.ngrok-free.app (leave blank for built-in 0.423+ ensemble)",
+            )
             gr.Examples(
                 examples=EXAMPLES,
                 inputs=[inp],
@@ -318,7 +343,7 @@ with gr.Blocks(title="Name That LLM · Forensic Studio", theme=gr.themes.Soft(pr
                 out_family = gr.Label(num_top_classes=6, label="AI Lab Probability")
                 out_model = gr.Label(num_top_classes=6, label="Top-6 Candidate Models")
 
-    btn.click(predict, inputs=[inp], outputs=[verdict_html, out_family, out_model])
+    btn.click(predict, inputs=[inp, remote_url_inp], outputs=[verdict_html, out_family, out_model])
     clr.click(lambda: ("", "", {}, {}), outputs=[inp, verdict_html, out_family, out_model])
 
 if __name__ == "__main__":
