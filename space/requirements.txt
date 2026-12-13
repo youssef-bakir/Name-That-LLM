@@ -6,4 +6,3 @@ pandas
 scipy
 joblib
 scikit-learn==1.7.2
-requests>=2.31.0
