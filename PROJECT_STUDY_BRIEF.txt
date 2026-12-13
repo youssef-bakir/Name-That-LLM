@@ -1,0 +1,230 @@
+================================================================================
+NAME THAT LLM — COMPLETE TECHNICAL & ARCHITECTURAL STUDY BRIEF
+================================================================================
+Repository: https://github.com/youssef-bakir/Name-That-LLM
+Domain: NLP / Stylometry / LLM Authorship Attribution / Ensembling & MLOps
+Context: DEPI Final Project & Kaggle Code Competition ("name-that-llm")
+
+================================================================================
+SECTION 1: PROBLEM DEFINITION, MOTIVATION & METRIC
+================================================================================
+1.1 What is the task?
+Given a short English passage (36–274 words; mean 114.66 words, median 101 words),
+predict which ONE of 18 specific Large Language Models (LLMs) generated it.
+
+1.2 Target Classes (18 LLMs grouped into 6 AI Labs / Providers):
+- Anthropic (5): claude-fable-5, claude-opus-4-6, claude-opus-4-8,
+                 claude-opus-5, claude-sonnet-5
+- OpenAI (5):    gpt-5.5, gpt-5.6-luna, gpt-5.6-sol, gpt-5.6-terra, gpt-6-astra
+- Google (4):    gemini-3.1-pro-preview, gemini-3.6-flash,
+                 gemini-3.7-flash, gemini-3.8-flash
+- ZAI / GLM (2): glm-5.3, glm-5.3-flash
+- Alibaba (1):   qwen3.8-max
+- Moonshot (1):  kimi-k3
+
+1.3 Evaluation Metric: Balanced Accuracy (Macro Recall)
+- Formula: average of recall across all 18 classes:
+  Balanced Accuracy = (1 / 18) * sum_{c=1}^{18} (TP_c / (TP_c + FN_c))
+- Random guessing baseline: 1 / 18 = 0.0556 (5.56%).
+- WHY Balanced Accuracy instead of standard Accuracy?
+  Standard accuracy can be gamed by favoring majority classes if test classes are
+  imbalanced. Macro recall forces the model to perform well on EVERY single one
+  of the 18 models equally.
+- Output format: Hard class label (`id`, `model`) in `submission.parquet`.
+- Kaggle Competition Constraints: Internet OFF, max 9 hours runtime on Kaggle
+  hardware (2xT4 GPU or CPU), ~4,000 hidden test rows.
+
+================================================================================
+SECTION 2: DATASET ANATOMY & CORE INSIGHT
+================================================================================
+2.1 Official Training Set (data/train.csv):
+- Total rows: 2,699 passages.
+- Unique prompts (`prompt_id`): 150 prompts across 6 domains (creative writing,
+  technical, factual, conversational, code explanation, reasoning).
+- Class balance: 17 models have exactly 150 passages each; `claude-fable-5` has
+  149 passages (1 prompt has 17 models; 149 prompts have all 18 models).
+- Passage length: Min 36, 25% = 64, Median = 101, Mean = 114.66, 75% = 157,
+  Max = 274 words. Shortest mean: `gemini-3.8-flash` (100.68w); longest mean:
+  `claude-opus-4-8` (123.59w). Overlapping distributions -> length alone fails.
+
+2.2 The Core Discovery (Provider vs. Sibling):
+- Classical TF-IDF / linear models already identify the **AI Lab (Provider)**
+  more than **70% of the time** (`70.54%` family accuracy in Week 0).
+- Almost all errors are **intra-family sibling confusions** (e.g. distinguishing
+  `gemini-3.6-flash` vs `3.7-flash` vs `3.8-flash`, or `gpt-5.6-luna` vs `sol`
+  vs `terra`, or `claude-opus-4-8` vs `claude-sonnet-5`).
+- Top recorded confusions (Week 0 report):
+  1. `gemini-3.8-flash` mispredicted as `gemini-3.7-flash` (52) & `3.6-flash` (28).
+  2. `gpt-5.6-sol` confused with `gpt-5.6-luna` (37) & `gpt-5.6-terra` (25).
+  3. `claude-opus-4-8` confused with `claude-sonnet-5` (26) & `claude-opus-5` (17).
+  4. `glm-5.3` mispredicted as `claude-opus-5` (35) more than `glm-5.3-flash` (25).
+
+================================================================================
+SECTION 3: ARCHITECTURAL DECISIONS ("WHY X INSTEAD OF Y?")
+================================================================================
+3.1 Why `StratifiedGroupKFold` on `prompt_id` instead of `KFold` / `StratifiedKFold`?
+- Because all 18 models answered the same 150 prompts. If `prompt_id=42` appears
+  in both train and validation folds, a model can memorize topic/prompt words
+  ("Jupiter", "permafrost") rather than authorial style, artificially inflating CV.
+- Grouping strictly on `prompt_id` (frozen in `artifacts/week_00/folds_seed42.csv`,
+  0 prompt overlap across folds) forces true out-of-prompt generalization.
+- Seed-to-seed variance check (`folds_seed7.csv`): changing fold seed moves CV
+  by ~0.007–0.008 (noise floor).
+
+3.2 Why STRICTLY RAW TEXT (`lowercase=False`, no regex cleaning)?
+- Standard NLP pipelines lowercase text, strip punctuation, and normalize unicode.
+- In LLM authorship attribution, **those exact "noise" artifacts ARE the signal**:
+  * Spaced em-dash (`" — "`) vs. tight/unspaced em-dash (`"—"`) vs. zero em-dashes.
+  * Curly apostrophes/quotes (`’`, `‘`, `“`, `”`) vs. straight ASCII (`'`, `"`).
+  * Capitalization habits, semicolons (`;`), colons (`:`), and hyphenated compounds.
+- Removing them destroys the strongest cross-family and sibling fingerprints.
+
+3.3 Why One-vs-Rest `liblinear` LogisticRegression instead of Multinomial `lbfgs`?
+- With 250,000+ sparse TF-IDF features and 18 classes, multinomial L-BFGS requires
+  >1.2 GB RAM and is slow on CPU.
+- `OneVsRestClassifier(LogisticRegression(C=20, solver="liblinear"))` uses
+  coordinate descent in <50 MB RAM, converges fast (~65s for the demo model),
+  and produces well-calibrated probabilities after row-wise renormalization.
+
+3.4 Why `HashingVectorizer` + `SGDClassifier(partial_fit)` for the 222k Open-Pool?
+- In Week 10, we scaled from 2,699 rows to **222,000+ external Open-Pool passages**.
+- A standard `TfidfVectorizer` + `LogisticRegression` on 222k rows would need
+  enormous memory to hold the vocabulary dictionary and full sparse matrix in RAM.
+- `HashingVectorizer(n_features=2**17, alternate_sign=False)` is **stateless**
+  (O(1) memory, no vocabulary table) and streams data in **10,000-row batches**
+  into `SGDClassifier(loss="log_loss", alpha=1e-5)` via `.partial_fit()`, using
+  inverse-frequency class weights `cls_w[c] = n_pool / (18 * count[c])`, followed
+  by a final `.partial_fit()` pass over the 2,699 official training rows.
+- Strict anti-leakage filtering was applied to the 222k pool before training:
+  `max_cos_train < 0.35`, `max_sim_train_prompt < 0.45`, `~flag_near_train_prompt`,
+  `~flag_train_prompt_regen`, `~flag_kb_proxy_after_ruling`, and 120-char prefix
+  deduplication against `train.csv`.
+
+3.5 Why Log-Probability Blending instead of Linear Probability Averaging?
+- Local Hybrid (`demo/web_app.py` & `space/app.py`):
+  `lp = 0.7 * log(p_pool) + 0.3 * log(p_stylo)` -> `softmax(lp)`
+- Kaggle Week 10 Hybrid (`scripts/build_week10_hybrid.py`):
+  `lp = 0.9 * log(P_week09) + 0.1 * log(P_222k_logreg)` -> `softmax(lp)`
+- Why log-probs (geometric mean / Product of Experts)?
+  In 18-class classification, if one model assigns 0.001 to a class and another
+  assigns 0.40, arithmetic averaging gives 0.20 (too forgiving). Log-probability
+  blending multiplies probabilities in linear space, rewarding classes that BOTH
+  diverse views (neural + linear/stylometric) agree on.
+
+3.6 Why did Week 6 Fail on Kaggle LB (`0.5594* CV` -> `0.292 LB`)?
+- Week 6 clustered passages by prompt (`ARI 0.9387`) and applied **Hungarian
+  assignment**, which assumes every test prompt contains **exactly 1 passage
+  from each of the 18 models** (a 1-to-1 bijection).
+- That assumption holds in `train.csv` by construction, inflating CV to `0.5594`.
+- On the hidden Kaggle test set, prompts do NOT follow that 1-to-1 structure,
+  causing Public LB to collapse to `0.292`.
+- **Key Lesson**: Validation must mirror the true test distribution. Week 7
+  dropped prompt-level Hungarian assignment and returned to **row-independent
+  inference**, immediately jumping Public LB to `0.422` (`0.4416 CV`).
+
+3.7 Why did Week 8 (`Qwen2.5-3B-Instruct` LoRA) underperform (`0.3338` standalone)?
+- In `transformers 4.x`, `gradient_checkpointing_enable()` defaults to reentrant
+  checkpointing (`use_reentrant=True`). With a frozen base model, gradients do
+  not flow into LoRA adapters, so only the linear classification head trained.
+- Fix documented in README: `gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})`.
+
+3.8 Why does the Deployed App use the 38.4 MB CPU Ensemble instead of Week 9 (0.721 LB)?
+- Week 9 (`0.721 Public LB`) ensembles 100+ GB of weights (5x L24 LoRA backbones,
+  Native Q8, GSQ-27B, PB115 GLM, Sinkhorn alignment, Residual Sibling Gating)
+  requiring **dual Kaggle T4 GPUs (2xT4)** and ~28,000s runtime.
+- It cannot fit in GitHub (100 MB file limit) or free Hugging Face Space RAM/disk.
+- Therefore, the production app ships the **38.4 MB Hybrid CPU Ensemble**
+  (`logreg_222k_bundle.joblib` 16.59 MB + `model.joblib` 21.82 MB = `0.423+ OOF`)
+  and provides an **optional Remote Kaggle GPU Bridge** (`kaggle_week09_api/week09_remote_bridge.py`)
+  so the UI can route to `0.721` live whenever a Kaggle 2xT4 session is active.
+
+================================================================================
+SECTION 4: COMPLETE 10-WEEK EXPERIMENT LOG (ALL 17 RUNS FROM experiments.csv)
+================================================================================
+1.  exp_001_tfidf_linearsvc       | CV 0.3374 | 138s   | 300k TF-IDF, LinearSVC(C=0.5), Family 68.03%
+2.  exp_002_tfidf_logreg          | CV 0.3504 | 538s   | Best W0 baseline, LogReg(C=30), Family 70.54%
+3.  exp_003_tfidf_logreg_seed7    | CV 0.3434 | 239s   | Seed 7 noise check (delta -0.0070)
+4.  exp_004_stylometry_lr         | CV 0.3764 | 814s   | 126 Stylometrics + Multi-TF-IDF + LR(C=20)
+5.  exp_005_stylometry_lgbm       | CV 0.3601 | 814s   | Stage-2 LightGBM stacker on stylo + OOF probs
+6.  exp_006_stylometry_hybrid     | CV 0.3882 | 814s   | 0.40 LR + 0.20 SVC + 0.10 Ridge + 0.30 LGBM
+7.  exp_007_week03_multiview_hier | CV 0.3938 | 2557s  | 135 Stylo + Hier Family->Sibling + LGB/XGB/MLP
+8.  exp_008_w2_w3_hybrid          | CV 0.4034 | 2557s  | 0.60*W2 + 0.40*W3 (Crossed 0.40+ target)
+9.  exp_009_week04_qwen_ppl       | CV 0.4212 | 1529s  | Kaggle T4: Qwen2.5-0.5B PPL/GLTR + Emb | LB 0.400
+10. exp_010_week05_dual_cross_ppl | CV 0.4205 | 2729s  | Dual-LLM Cross-PPL (1.5B-Inst + 0.5B-Base) | LB 0.412
+11. exp_011_week06_hungarian      | CV 0.5594*| 9197s  | Prompt clustering + Hungarian | LB 0.292 (Mismatch)
+12. exp_012_week07_deberta_large  | CV 0.4416 | 21597s | Row-indep DeBERTa-v3-large + Cross-PPL + 3-GBDT | LB 0.422
+13. exp_013_week08_qwen3b_lora    | CV 0.4190 | 19183s | Qwen2.5-3B-Instruct LoRA (reentrant ckpt bug)
+14. exp_014_demo_tfidf_stylo_lr   | CV 0.3786 | 65s    | Lightweight CPU demo model (model.joblib)
+15. exp_015_week09_multi_backbone | LB 0.721  | 28000s | 2xT4: 5x L24 LoRA + Q8 + GSQ-27B + PB115 + Sinkhorn
+16. exp_016_week10_222k_logreg    | CV 0.4231 | 501s   | CPU HashingVectorizer + SGD on 222k Open Pool
+17. exp_017_week10_hybrid_01      | LB 0.721  | 28000s | 0.9*log_p(W9) + 0.1*log_p(222k LogReg)
+
+================================================================================
+SECTION 5: FEATURE ENGINEERING DEEP DIVE (demo/stylometry.py — 135+ FEATURES)
+================================================================================
+`extract_advanced_stylometrics(texts)` extracts 62 structural/statistical features
+plus 74 function-word frequencies (136 numeric features total) + 2 text views:
+1. Length & Sentence Shape (17 features):
+   - char_count, word_count, sentence_count
+   - mean/std/max/min/range of sentence length in words & chars
+   - short_sent_ratio (<=6w), long_sent_ratio (>=25w)
+   - mean/std/max word length, long_words_ratio (>=8 chars), short_words_ratio (<=3 chars)
+2. Punctuation & Typographic Fingerprints (22 features):
+   - emdash_per_word (— / –), dash_per_word, comma, semicolon, colon, excl, quest
+   - quote_dbl_per_word (", “, ”), quote_sgl_per_word (', ’, ‘)
+   - parens, brackets, slash, ellipsis, period
+   - oxford_comma_per_word (`, and/or/but`), comma_which_per_word (`, which/where/who`)
+   - hyphen_compounds_per_word (`[A-Za-z]+-[A-Za-z]+`)
+   - paren_spans_count/mean_len, quote_spans_count/mean_len
+   - raw_emdash, raw_semicolon, raw_colon, raw_excl, raw_quest
+3. Markdown & Character Class Ratios (11 features):
+   - hash_count (#), asterisk_per_word (*), underscore_per_word (_), backtick_count (`)
+   - upper_char_ratio, lower_char_ratio, digit_char_ratio, space_char_ratio, punct_char_ratio
+   - all_caps_words_ratio, title_words_ratio
+4. Lexical Richness & Vocabulary Diversity (5 features):
+   - Type-Token Ratio (TTR): `unique_words / total_words`
+   - Hapax Legomena Ratio: words appearing exactly once / total_words
+   - Dis-Legomena Ratio: words appearing twice / total_words
+   - Guiraud's Index: `unique_words / sqrt(total_words)` (length-normalized TTR)
+   - Yule's K: `10000 * (sum(freq^2) - N) / N^2` (vocabulary repetition concentration)
+5. Discourse & Register (2 features + 74 Function Words):
+   - contractions_per_word (can't, won't, it's, etc.)
+   - discourse_per_word (28 patterns: however, furthermore, moreover, notably, etc.)
+   - 74 function-word frequencies (`fw_the`, `fw_and`, ..., `fw_furthermore`)
+
+Note on Demo Optimization (`demo/model.py`):
+On folds 0–1, adding the extra `opener_texts` and `punct_seq_texts` TF-IDF views
+slightly lowered linear demo accuracy, and `style_weight = 0.5` on L2-normalized
+StandardScaler stylometrics worked best (`0.3786 CV`).
+
+================================================================================
+SECTION 6: KEY PRODUCTION CODE ARCHITECTURE
+================================================================================
+6.1 Local Flagship Dashboard (`demo/web_app.py` + `demo/static/`):
+- FastAPI server on port 7860 (`start_dashboard.bat` launches with `py -3.11`).
+- Endpoints:
+  * `GET  /api/health`      -> status, 18 classes, 6-lab taxonomy, 4 real samples.
+  * `POST /api/predict`     -> runs Remote 0.721 GPU Bridge if URL provided, else
+                               Local Hybrid (`0.7 * log_p_pool + 0.3 * log_p_stylo`),
+                               computes Shannon Entropy, Sibling Battle flag,
+                               12+ forensics metrics, and 6-axis Radar scores.
+  * `POST /api/compare`     -> A/B Dual Passage Arena returning both predictions +
+                               6-lab probability deltas.
+  * `GET  /api/experiments` -> parses `experiments.csv` dynamically.
+- Frontend (`index.html`, `styles.css`, `app.js`):
+  * 5 interactive views: Live Inspector (with clickable token highlighter & session
+    history), Stylometry Lab (SVG 6-axis radar), A/B Arena (center-zero diverging
+    delta bars), Experiments (interactive SVG progression chart + filterable table),
+    and Architecture (2-stage pipeline + 18-model taxonomy).
+
+6.2 Hugging Face ZeroGPU Space (`space/` + `.github/workflows/deploy-hf-space.yml`):
+- Self-contained `space/` folder: `app.py`, `README.md`, `requirements.txt`,
+  `model.py`, `stylometry.py`, `model.joblib`, `logreg_222k_bundle.joblib`.
+- Uses `@spaces.GPU` decorator (with local fallback) and `DEVICE = "cuda" if
+  torch.cuda.is_available() else "cpu"` (never calls `torch.cuda` explicitly).
+- Lazy-loads both `.joblib` bundles on first request (`threading.Lock`) so the
+  Space container boots in seconds.
+- CI/CD: `.github/workflows/deploy-hf-space.yml` triggers on every `push` to
+  `main` and mirrors `space/` to `youssef-bakir/name-that-llm` via
+  `huggingface/hub-sync@v0.3.0`.
+================================================================================
