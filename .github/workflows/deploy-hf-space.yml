@@ -1,0 +1,36 @@
+name: Deploy free Hugging Face ZeroGPU Space
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "demo/space_app.py"
+      - "demo/gpu_inference.py"
+      - "demo/model.py"
+      - "demo/stylometry.py"
+      - "demo/model.joblib"
+      - "demo/logreg_222k_bundle.joblib"
+      - "demo/requirements-space.txt"
+      - "demo/README.space.md"
+      - "scripts/deploy_hf_space.py"
+      - ".github/workflows/deploy-hf-space.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: ${{ vars.HF_SPACE_ID != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade huggingface_hub
+      - name: Deploy ZeroGPU Space
+        run: python scripts/deploy_hf_space.py
+        env:
+          HF_SPACE_ID: ${{ vars.HF_SPACE_ID }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}

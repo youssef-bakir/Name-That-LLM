@@ -131,6 +131,19 @@ python demo/app.py
 
 To use the optional Kaggle Week 9 GPU bridge, launch `kaggle_week09_api/week09_remote_bridge.py` in an interactive Kaggle session, attach the Week 9 pipeline objects and expose the `/predict` endpoint through a public tunnel. Paste the tunnel URL into the FastAPI UI's **Connect 0.721 GPU** dialog. The app automatically falls back to the local CPU ensemble if the remote endpoint is unavailable.
 
+### Free GPU deployment
+
+The Gradio app in `demo/space_app.py` runs its sparse classifier projections on Hugging Face ZeroGPU; feature extraction remains on CPU. The free ZeroGPU tier is quota-limited and requires an eligible Hugging Face account (verified email and account at least 30 days old; see the [ZeroGPU requirements and quota](https://huggingface.co/docs/hub/spaces-zerogpu)).
+
+To publish it, add the following in the GitHub repository settings:
+
+- Repository variable `HF_SPACE_ID`, for example `your-hf-name/name-that-llm-gpu`
+- Repository secret `HF_TOKEN` with permission to create and write Hugging Face Spaces
+
+Then run **Deploy free Hugging Face ZeroGPU Space** under GitHub Actions. The workflow creates the public ZeroGPU Space and uploads the bundled models. Future changes to the Space app will deploy automatically. No GPU credit card billing is configured.
+
+The Space uses the bundled local models (Open-Pool 0.4231 OOF); the separate 0.721 Kaggle leaderboard result is not the deployed model.
+
 ## Competition timeline
 
 - Entry and team merger deadline: 6 January 2027
