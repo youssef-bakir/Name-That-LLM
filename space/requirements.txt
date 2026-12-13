@@ -1,0 +1,8 @@
+gradio>=4.0
+torch
+transformers
+numpy>=2.0
+pandas
+scipy
+joblib
+scikit-learn==1.7.2
